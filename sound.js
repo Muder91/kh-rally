@@ -63,6 +63,14 @@ function burst(v, type, f, q, d, to) { if (!B) return; const t = AC.currentTime,
 function thump(v, f, d) { if (!B) return; const t = AC.currentTime, o = AC.createOscillator(), g = gain(0, B.sfx); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .4, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); o.start(t); o.stop(t + d + .05); }
 const bang = (v, f = 240) => { burst(v, 'lowpass', f * 4, .5, .3); thump(v, f * .5, .28); if (f > 200) burst(v * .5, 'bandpass', 2600, 3, .22); };
 const splash = m => { burst(.75 * m, 'lowpass', 1500, .5, .75); burst(.6 * m, 'bandpass', 3200, .6, .9); thump(.5 * m, 110, .22); };
+// warsztat: klucz udarowy (koła, hamulce, zawieszenie) albo wkrętarka
+function warsztat(typ) {
+  if (!B || AC.state !== 'running') return; const t0 = AC.currentTime + .02, kl = typ === 'klucz', o = AC.createOscillator(), o2 = AC.createOscillator(), g = gain(0, filt('lowpass', kl ? 1900 : 3400, .8, B.sfx)); o.type = 'sawtooth'; o2.type = kl ? 'square' : 'triangle'; o.connect(g); o2.connect(g);
+  const n = kl ? 3 : 2, d = kl ? .42 : .62, p = kl ? .56 : .86; for (let i = 0; i < n; i++) { const a = t0 + i * p, hi = kl ? 170 : 540; for (const [q, m] of [[o, 1], [o2, kl ? .5 : 2.02]]) { q.frequency.setValueAtTime(hi * m * .35, a); q.frequency.linearRampToValueAtTime(hi * m, a + .09); q.frequency.linearRampToValueAtTime(hi * m * (kl ? .8 : .62), a + d); } g.gain.setValueAtTime(.0001, a); g.gain.linearRampToValueAtTime(kl ? .09 : .075, a + .04); g.gain.setValueAtTime(kl ? .09 : .075, a + d - .05); g.gain.linearRampToValueAtTime(.0001, a + d);
+    // klucz: gęste metaliczne uderzenia; wkrętarka: na końcu terkocze sprzęgło
+    const od = kl ? .07 : d - .17, ile = kl ? 13 : 6; for (let k = 0; k < ile; k++) { const s = AC.createBufferSource(), v = gain(0, B.sfx), t = a + od + k * .027; s.buffer = B.white; s.connect(filt('bandpass', kl ? 2300 + (k % 3) * 320 : 1700, kl ? 4 : 6, v)); v.gain.setValueAtTime(kl ? .75 : .4, t); v.gain.exponentialRampToValueAtTime(.001, t + (kl ? .03 : .018)); s.start(t, Math.random()); s.stop(t + .04); } }
+  o.start(t0); o2.start(t0); o.stop(t0 + n * p + .1); o2.stop(t0 + n * p + .1);
+}
 function beep(f, l) { if (!B) return; const t = AC.currentTime, o = AC.createOscillator(), g = gain(0, B.sfx); o.frequency.value = f; g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + l); o.connect(g); o.start(t); o.stop(t + l); }
 
 // s: { run, race, car, gas, eng, rain, zone, inside, paused }
@@ -80,9 +88,10 @@ function update(s) {
   if (e.rally && gas < .15 && n > .42 && Math.random() < dt * 9) pop(); E.gas = gas;
   set(B.whine[0].frequency, 120 + v * 31); set(B.whine[1].gain, e.rally ? Math.min(.05, v * .0016) * (.35 + ld * .65) : 0);
   const ks = Sim.KIN[c.surf], hard = ks === 1, snow = ks > 2 && ks < 6, wetS = ks > 5; set(B.road[0].frequency, 380 + v * 22); set(B.road[1].gain, on * Math.min(1, v / 36) * (hard ? .16 : snow ? .34 : .85)); set(B.spray[1].gain, on * Math.min(1, v / 40 + (c.slide || 0) * .7) * (hard ? 0 : wetS ? .5 : snow ? .16 : .42) * (v > 3 ? 1 : 0));
+  if (c.tarka && !(t < B.tarT)) { B.tarT = t + clamp(.8 / Math.max(6, v), .022, .1); burst(.3 + c.tarka * .3, 'lowpass', 210 + v * 5, 1.4, .05); thump(.3 + c.tarka * .3, 72 + v * .7, .05); }
   const sl = on * clamp((c.slide || 0) + (c.spin || 0) * .3, 0, 1) * (v > 3 || c.spin > .3 ? 1 : 0); set(B.skid[0].frequency, 1150 + v * 14); set(B.skid[1].gain, hard && s.rain < .4 ? sl * .75 : 0); set(B.slip[1].gain, sl * (hard ? .12 : .6)); set(B.wind[1].gain, Math.min(.55, v * v / 2600)); set(B.rain[1].gain, s.rain * .15 * (s.zone === 'tunel' ? .1 : 1)); set(B.wet.gain, s.zone === 'tunel' ? .75 : s.zone === 'miasto' ? .16 : .03, .15);
 }
 function pop() { const v = .35 + Math.random() * .5; burst(v * .7, 'bandpass', 900 + Math.random() * 1200, .7, .07, B.eIn); thump(v * .55, 170 + Math.random() * 90, .09); }
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) { AC.suspend().catch(() => {}); if (keep) keep.pause(); } else { AC.resume().catch(() => {}); if (keep) keep.play().catch(() => {}); } });
-return { init, unlock, engine, update, play, say, hush, bang, beep, splash, vol, engineLoop, get ready() { return !!AC && AC.state === 'running'; }, get voiceOk() { return !!voice; }, get dbg() { return { AC, B, E, tracks, tune, talkEnd }; } };
+return { warsztat, init, unlock, engine, update, play, say, hush, bang, beep, splash, vol, engineLoop, get ready() { return !!AC && AC.state === 'running'; }, get voiceOk() { return !!voice; }, get dbg() { return { AC, B, E, tracks, tune, talkEnd }; } };
 })();

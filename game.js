@@ -14,7 +14,7 @@ const save = () => store.set(KEY + 'opt', opt);
 function wczytajOpt(o) { const jak = opt.jak; Object.assign(opt, o); if (jak !== undefined) opt.jak = jak; if (opt.poz === 'trudny') opt.poz = 'semi'; if (POZ[opt.poz]) Object.assign(opt, POZ[opt.poz]); save(); vols(); W.setQuality(opt.gfx); resize(); }
 opt.gfx = opt.gfx ?? 1; opt.diff = opt.diff ?? 1; opt.mus = opt.mus ?? 55; opt.sfx = opt.sfx ?? 80; opt.voc = opt.voc ?? 90; opt.film = opt.film ?? true; delete opt.flipped; W.setQuality(opt.gfx);
 // poziomy trudności: asysta skrętu, stabilizacja toru, dohamowanie przed zakrętem (żaden poziom go nie włącza), prowadzenie w zakręt, ile uszkodzeń zostaje i tempo rywali
-const POZ = { latwy: { assist: 100, esp: 90, ham: 0, tor: 70, dmgm: 40, przy: 20, diff: 0 }, semi: { assist: 90, esp: 70, ham: 0, tor: 40, dmgm: 65, przy: 12, diff: 1 }, pro: { assist: 0, esp: 0, ham: 0, tor: 0, dmgm: 100, przy: 0, diff: 2 } };
+const POZ = { latwy: { assist: 90, esp: 70, ham: 0, tor: 40, dmgm: 65, przy: 12, diff: 0 }, semi: { assist: 55, esp: 35, ham: 0, tor: 12, dmgm: 85, przy: 4, diff: 1 }, pro: { assist: 0, esp: 0, ham: 0, tor: 0, dmgm: 100, przy: 0, diff: 2 } };
 const poziom = k => { Object.assign(opt, POZ[k], { poz: k }); save(); }; if (opt.poz === 'trudny') opt.poz = 'semi'; opt.tor = opt.tor ?? opt.ham ?? 0; if (!opt.poz) poziom('latwy'); else if (POZ[opt.poz]) poziom(opt.poz); opt.przy = opt.przy ?? 0;
 // mapowanie: numer przycisku pada albo kod klawisza dla każdej czynności; st = gałka skrętu (0 lewa, 2 prawa), kr = skręt krzyżakiem, mart = martwa strefa w %
 const PADM = { gas: 7, brake: 6, hand: 0, hand2: 5, cam: 3, reset: 2, pause: 9, red: 4 }, KEYM = { l: 'ArrowLeft', r: 'ArrowRight', gas: 'ArrowUp', brake: 'ArrowDown', hand: 'Space', cam: 'KeyC', reset: 'KeyR', pause: 'KeyP', red: 'KeyE' };
@@ -66,12 +66,14 @@ function input(dt) {
       const go = hit(12) ? 'up' : hit(13) ? 'down' : hit(14) ? 'left' : hit(15) ? 'right' : d && stickT <= 0 ? d : ''; if (go) { stickT = .22; api.nav && api.nav(go); }
       if (hit(0)) api.nav && api.nav('ok'); else if (hit(1)) api.nav && api.nav('back'); else if (hit(9)) api.nav && api.nav('start'); else if (hit(4)) api.nav && api.nav('prev'); else if (hit(5)) api.nav && api.nav('next');
       const pv = $('px'); if (pv) { pv.style.left = 50 + clamp(raw, -1, 1) * 46 + '%'; $('pl').style.setProperty('background-size', trig(bt(6)) * 100 + '% 100%', 'important'); $('pr').style.setProperty('background-size', trig(bt(7)) * 100 + '% 100%', 'important'); }
-    } else { if (hit(PM.red)) reduktor(); if (hit(PM.cam)) nextCam(); if (hit(PM.reset) && mode === 'race') recover(); if (hit(PM.pause)) togglePause(); }
+    } else { if (T.open && hit(redB())) reduktor(); if (hit(PM.cam)) nextCam(); if (hit(PM.reset) && mode === 'race') recover(); if (hit(PM.pause)) togglePause(); }
   }
   return o;
 }
 function nextCam() { opt.cam = (opt.cam + 1) % 3; save(); snap = true; }
 const prg = () => T.loop ? car.q : car.s, setQ = q => { if (T.loop) { car.place(((q % T.loop) + T.loop) % T.loop); car.q = q; } else car.place(q); };
+// reduktor na padzie: gdy LB jest już zajęty innym przyciskiem gracza, bierze pierwszy wolny
+const PNZ = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 8: 'View', 10: 'L3', 11: 'R3' }, redB = () => { const PM = opt.padm, zaj = Object.keys(PM).filter(k => k !== 'red').map(k => PM[k]); return zaj.includes(PM.red) ? [4, 5, 1, 8, 10, 11, 0].find(b => !zaj.includes(b)) ?? PM.red : PM.red; };
 function recover() { if (T.open) return wyciagarka(); setQ(clamp(prg(), T.start, T.finish - 4)); pen += 5; flash('Powrót na drogę, +5 s'); snap = true; stuck = 0; ni = T.notes.findIndex(n => n.s > car.s + 8); if (ni < 0) ni = T.notes.length; }
 // przycisk pada nie odblokowuje dźwięku w przeglądarce, robi to dopiero dotyk
 for (const e of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(e, () => S.unlock(), true);
@@ -121,7 +123,7 @@ function terenTick(dt) {
   if (Math.hypot(b.x - car.x, b.z - car.z) < 4.6 && Math.abs(b.y - car.y) < 5) { TR.n++; splits.push(time); beep(880, .12); setTimeout(() => beep(1170, .14), 130); if (TR.n >= O.bramki.length) { W.bramka(TR.n); terenHud(1); return finish({ ok: true, bramki: TR.n, czas: time, msg: 'Komplet bramek!' }); } TR.left += O.limit[TR.n]; W.bramka(TR.n); terenHud(1); flash(`${b.n}, +${O.limit[TR.n]} s. Teraz: ${O.bramki[TR.n].n.toLowerCase()}`, 3); }
   TR.pt += dt; const g = Math.hypot(...O.nach(car.x, car.z)); if (TR.pt > .4 && car.on === 4 && car.speed > 1.2 && g < .3 && car.surf !== 7) { TR.pt = 0; TR.poz.push({ x: car.x, z: car.z, th: car.th }); if (TR.poz.length > 40) TR.poz.shift(); }
   const gl = O.woda - (car.y - car.C.rw - .2); TR.glab = gl > .95 ? TR.glab + dt : 0; if (TR.glab > 1.2) { flash('Za głęboko', 2); wyciagarka(); }
-  if (!car.low && car.pitch > .2 && car.speed < 3 && inp.gas > .5) { TR.stromo += dt; if (TR.stromo > .8 && !TR.pow) { TR.pow = 1; flash(padOn ? 'Stromo? Włącz reduktor (LB)' : 'Stromo? Włącz reduktor', 3.5); } } else TR.stromo = 0;
+  if (!car.low && car.pitch > .2 && car.speed < 3 && inp.gas > .5) { TR.stromo += dt; if (TR.stromo > .8 && !TR.pow) { TR.pow = 1; flash(padOn ? `Stromo? Włącz reduktor (${PNZ[redB()] || 'przycisk ' + redB()})` : 'Stromo? Włącz reduktor', 3.5); } } else TR.stromo = 0;
 }
 function wyciagarka() { let p = TR.poz.pop(); while (TR.poz.length && Math.hypot(p.x - car.x, p.z - car.z) < 5) p = TR.poz.pop(); if (!TR.poz.length) TR.poz.push(p); car.placeAt(p.x, p.z, p.th); TR.left -= 10; TR.wyc++; TR.glab = stuck = 0; pvOk = 0; snap = true; flash('Wyciągarka, −10 s'); }
 
@@ -199,7 +201,7 @@ function showroom(vis, stage, w, h) { job = { stage: stage || 't_salon', w: w ||
 
 // --- kamera ---
 const cv = { v: 0, a: 0, b: 0 }; // bezwładność kamery: odjeżdża przy gazie, dobija przy hamowaniu, zostaje na zewnątrz łuku
-let th0 = 0, snap = true, cth = 0, cp = new V.Vector3(), look = new V.Vector3(), shake = 0, tour = 60, e3 = new V.Euler(0, 0, 0, 'YXZ');
+let tarT = 0, th0 = 0, snap = true, cth = 0, cp = new V.Vector3(), look = new V.Vector3(), shake = 0, tour = 60, e3 = new V.Euler(0, 0, 0, 'YXZ');
 function camera(dt) {
   const port = cam.aspect < 1, v = car.speed || 0; let fov = (port ? 74 : 60) + Math.min(16, v * .34);
   if (mode === 'film') return filmCam(dt); if (mode === 'replay') return replayCam(dt);
@@ -326,7 +328,7 @@ function spray(dt, s, k) {
 }
 function drawCar(dt) {
   // przechył od sił jest narysowany półtora raza mocniej, niż wychodzi z obliczeń
-  const M = W.carM, c = car; { const h = M.blacha && M.blacha.hang; if (h) h.G.rotation.z = h.r + (c.on ? Math.sin(performance.now() * .031) * .02 * Math.min(1, (c.speed || 0) / 16) : 0); } M.car.position.set(c.x, c.y - .205, c.z); { const w = c.wheel, tw = c.C.tw, gr = c.on ? clamp((w[0].g + w[2].g - w[1].g - w[3].g) / (4 * tw), -.6, .6) : c.roll; M.car.rotation.set(-c.pitch, c.th, gr + (c.roll - gr) * 1.5, 'YXZ'); } M.car.visible = !(opt.cam === 2 && mode !== 'menu' && mode !== 'film' && mode !== 'replay');
+  const M = W.carM, c = car; { const h = M.blacha && M.blacha.hang; if (h) h.G.rotation.z = h.r + (c.on ? Math.sin(performance.now() * .031) * .02 * Math.min(1, (c.speed || 0) / 16) : 0); } const tk = c.tarka && mode === 'race' ? c.tarka : 0; M.car.position.set(c.x, c.y - .205 + (tk ? (Math.random() - .4) * .035 * (.6 + tk) : 0), c.z); { const w = c.wheel, tw = c.C.tw, gr = c.on ? clamp((w[0].g + w[2].g - w[1].g - w[3].g) / (4 * tw), -.6, .6) : c.roll; M.car.rotation.set(-c.pitch, c.th, gr + (c.roll - gr) * 1.5 + (tk ? (Math.random() - .5) * .022 : 0), 'YXZ'); } M.car.visible = !(opt.cam === 2 && mode !== 'menu' && mode !== 'film' && mode !== 'replay');
   spinA += ((c.vf || 0) + (c.spin || 0) * 9) * dt / (c.C.rw || .32); const s = Math.sin(c.th), k = Math.cos(c.th);
   // koła skręcają wyraźniej, niż wynika z samej fizyki: widać ruch gałki, a w poślizgu kontrę
   const mb = Math.min(1, Math.abs(c.beta || 0) * 3.2), ch = mode === 'race' || mode === 'replay' ? (mode === 'replay' ? c.skret || 0 : inp.steer || 0) : 0; skr += (clamp(c.steer * (1.2 + .4 * mb) + ch * .22 * (1 - mb), -.56, .56) - skr) * Math.min(1, dt * 8);
@@ -351,6 +353,7 @@ function tick(dt) {
     if (mode === 'race') { const i = splits.length; if (i < SPLITS.length && prg() >= SPLITS[i] && car.d < 40) { const t = time + pen; splits.push(t); punkt(i, t); const nl = T.loop && i % 2 ? (i + 1) / 2 : 0; if (nl) { lapT.push(t - (nl > 1 ? splits[i - 2] : 0)); if (nl < T.laps) flash((nl === T.laps - 1 ? 'Ostatnie okrążenie' : `Okrążenie ${nl + 1} z ${T.laps}`) + '. Poprzednie: ' + fmt(lapT.at(-1)), 3.2); } if (best && best.length === SPLITS.length) { const d = t - best[i]; $('delta').textContent = dfmt(d); $('delta').className = 'num ' + (d < 0 ? 'good' : 'bad'); } else $('delta').textContent = nl || !T.loop ? fmt(nl ? lapT.at(-1) : t) : ''; if (i === SPLITS.length - 1) finish(); } } }
   if (mode === 'race') { zapisz(dt); lot = car.on ? 0 : lot + dt; if (car.hits.length || car.hit || car.land) zdarz({ u: car.hit, land: car.land, hits: car.hits.length ? car.hits.slice() : null, dm: car.hits.length ? JSON.parse(JSON.stringify(car.dm)) : null }); if (lot > .45 && lot - dt <= .45) zdarz({ lot: .6 }); }
   if (car.hits.length) { if (W.carM.hit) { let m = 0; for (const h of car.hits) { m = Math.max(m, h.e); crash(h); } if (m > 2.5) throwOff(W.carM.hit(car.dm), car.hits[0]); } car.hits.length = 0; } debris(dt);
+  { let n = 0; for (const w of car.wheel) if (w.tar && w.N > 50) n++; car.tarka = car.speed > 3 ? n / 4 : 0; if (n && car.speed > 3) { shake = Math.max(shake, Math.min(.42, .12 + car.speed / 130) * (n > 1 ? 1.25 : 1)); if (!(tarT > 0)) { padRumble(.35 + n * .12, 90); tarT = .08; } } tarT -= dt; }
   if (car.hit) { bang(car.hit, 300); padRumble(car.hit, 180); shake = Math.max(shake, car.hit * 2); if (car.hit > .15 && !W.carM.hit) { W.carM.dent(car.hit, car.hitFront); W.carM.parts(car.damage); } if (car.hit > .3 && mode === 'race' && time - lastCry > 6) { lastCry = time; say([car.hit > .6 ? 'big' : 'hit'], true); } car.hit = 0; }
   if (car.land) { bang(car.land * .7, 130); padRumble(car.land * .7, 120); shake = Math.max(shake, car.land); { const kd = kind(car), cl = kd === 6; for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2.6; W.puff(car.x + Math.cos(a) * 1.1, car.y - .3, car.z + Math.sin(a) * 1.6, car.vx * .4 + Math.cos(a) * v, (cl || kd === 10 ? 2 : .6) + Math.random(), car.vz * .4 + Math.sin(a) * v, cl ? .1 : .6 + Math.random() * .4, 1.1, kd); } } car.land = 0; }
   if (mode === 'race' && T.open) terenTick(dt);
@@ -391,6 +394,6 @@ function loop(t) {
   if ((mode === 'race' || mode === 'replay') && raw < .1) plynnosc(raw);
 }
 W.onThunder = () => { setTimeout(() => bang(.9, 90), 500); };
-const api = { wczytajOpt, pusto: false, POZ, poziom, PADM, KEYM, zlap, get lapie() { return !!lap; }, krec: false, jump(s) { setQ(s); lastS = s; ni = Math.max(0, T.notes.findIndex(n => n.s > s)); said = ni - 1; snap = true; count = -2; msgT = 0; $('big').textContent = $('msg').textContent = ''; }, run, resume, restart, powtorka, get rep() { return RP; }, get rywale() { return RV; }, get rr() { return R; }, get job() { return job; }, get maPowt() { return RP.len > 60 && !T.open; }, get teren() { return TR; }, reduktor, quit, showroom, opt, save, store, KEY, fmt, dfmt, resize, tick, hud, render, stepFx(dt) { drawCar(dt); W.dust(dt); }, key, vols, get film() { return F; }, endFilm() { if (mode === 'film') endFilm(); }, get canRot() { return canRot; }, start() { requestAnimationFrame(loop); }, setGfx(q) { opt.gfx = q; save(); W.setQuality(q); Jk.stop = 0; Jk.zak = {}; Jk.przed = 0; jakosc(0); }, get pad() { return padOn ? padName : padName === '!' ? '!' : ''; }, get car() { return car; }, get mode() { return mode; }, get time() { return time; }, get paused() { return mode === 'pause'; } };
+const api = { wczytajOpt, pusto: false, POZ, poziom, PADM, KEYM, zlap, get lapie() { return !!lap; }, krec: false, jump(s) { setQ(s); lastS = s; ni = Math.max(0, T.notes.findIndex(n => n.s > s)); said = ni - 1; snap = true; count = -2; msgT = 0; $('big').textContent = $('msg').textContent = ''; }, run, resume, restart, powtorka, get rep() { return RP; }, get rywale() { return RV; }, get rr() { return R; }, get job() { return job; }, get maPowt() { return RP.len > 60 && !T.open; }, get teren() { return TR; }, reduktor, get redN() { return PNZ[redB()] || 'przycisk ' + redB(); }, get resN() { return PNZ[opt.padm.reset] || 'przycisk ' + opt.padm.reset; }, quit, showroom, opt, save, store, KEY, fmt, dfmt, resize, tick, hud, render, stepFx(dt) { drawCar(dt); W.dust(dt); }, key, vols, get film() { return F; }, endFilm() { if (mode === 'film') endFilm(); }, get canRot() { return canRot; }, start() { requestAnimationFrame(loop); }, setGfx(q) { opt.gfx = q; save(); W.setQuality(q); Jk.stop = 0; Jk.zak = {}; Jk.przed = 0; jakosc(0); }, get pad() { return padOn ? padName : padName === '!' ? '!' : ''; }, get car() { return car; }, get mode() { return mode; }, get time() { return time; }, get paused() { return mode === 'pause'; } };
 return api;
 })();

@@ -114,7 +114,7 @@ function buildTrack(def) {
   if (LP) { for (const p of P) { p.x -= x * p.i / N; p.z -= z * p.i / N; } for (const p of P) { const a = P[ix(p.i - 1)], b = P[ix(p.i + 1)]; p.th += Math.atan2(Math.sin(Math.atan2(b.x - a.x, b.z - a.z) - p.th), Math.cos(Math.atan2(b.x - a.x, b.z - a.z) - p.th)); } }
   if (OS) { const H = OS.h, g = i => H[clamp(i, 0, H.length - 1)] / 10; for (const p of P) { const u = clamp(p.s - DOJ, 0, OS.n) / 20, i = Math.floor(u), t = u - i, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); p.hp = b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))); } }
   const R = rng((def.off || 1) * 31 + 7), wk = def.wide || 1, Hw = HALF * wk, L = N * DS, fin = LP ? L : L - (def.run || 190), fords = [];
-  for (const p of P) { p.zone = ''; p.cl = 0; p.fl = 0; p.wl = p.wr = 0; p.soft = 0; p.el = 0; p.line = 0; p.fn = 0; p.cb = 0; p.br = 0; p.ch = null; for (const u of ups) if (p.s > u.a && p.s < u.c + 150) p.el = 8 * smooth(u.a, u.b, p.s) * (1 - smooth(u.c, u.c + 150, p.s)); }
+  for (const p of P) { p.zone = ''; p.cl = 0; p.fl = 0; p.wl = p.wr = 0; p.soft = 0; p.el = 0; p.tk = 0; p.line = 0; p.fn = 0; p.cb = 0; p.br = 0; p.ch = null; for (const u of ups) if (p.s > u.a && p.s < u.c + 150) p.el = 8 * smooth(u.a, u.b, p.s) * (1 - smooth(u.c, u.c + 150, p.s)); }
   // rozdziały: strefa, gęstość lasu, pochylenie zakrętów
   if (chap.length) chap[0][0] = 0;
   chap.forEach(([a, k], q) => { const c = (def.PART || {})[k] || {}, e = q < chap.length - 1 ? chap[q + 1][0] : fin; for (let i = Math.round(a / DS); i < Math.min(N, e / DS + (q === chap.length - 1 ? 60 : 0)); i++) { P[i].ch = c; if (c.zone) P[i].zone = c.zone; } });
@@ -149,6 +149,8 @@ function buildTrack(def) {
   for (const p of P) { // ściany: barierki po stronie urwiska, zaspy, fasady i tunele
     if (p.br) { p.wl = p.wr = Hw + .22; } else if (p.zone === 'tunel') { p.wl = p.wr = Hw + .8; } else if (p.zone === 'most') { p.wl = p.wr = Hw + .45; } else if (p.zone === 'miasto') { p.wl = p.wr = Hw + 1.25; } else if (def.bank && p.s > 60) { p.wl = p.wr = Hw + 1.15; p.soft = 1; } else if (def.hedge && p.s > 70) { for (const e of [1, -1]) if (noise(p.s / 70, e * 7 + 3) > .36 && !gates.some(i => Math.abs(i - p.i) < 5)) { p[e > 0 ? 'wl' : 'wr'] = Hw + 1.35; p.soft = 1; } } else if (p.ch && !p.zone && p.s > 80 && p.s < fin - 30 && (p.ch.mur || p.ch.skarpa) && wallAt(p)) ; else if (def.rail && p.s > 60 && p.s < fin + 60) { if (p.cl > .45) p.wr = Hw + 1.15; if (p.cl < -.45) p.wl = Hw + 1.15; }
   }
+  // tarki: po wewnętrznej łuku i na wyjeździe po zewnętrznej (p.tk: 1 lewa, 2 prawa)
+  if (def.tarki) { const M = LP ? Math.round(L / DS) : N, at = i => P[LP ? ((i % M) + M) % M : clamp(i, 0, N - 1)]; for (let i = 0; i < M; i++) { const p = at(i); if (p.surf !== 1) continue; let t = Math.abs(p.k) > .011 ? p.k > 0 ? 1 : 2 : 0; for (let j = 0; j < 12; j++) { const q = at(i - j), r = at(i - j + 5); if (Math.abs(q.k) > .011 && Math.abs(r.k) < .011) t |= q.k > 0 ? 2 : 1; } p.tk = t; } for (let i = M; i < N; i++) P[i].tk = P[i - M].tk; }
   // kibice za płotkiem: przy hopach, ciasnych zakrętach, na starcie i mecie; na Wolf Stage gęściej
   const at = f => P[ix(Math.round(f * N))], crowd = []; if (LP) {
     for (const [a, b, sg, w] of def.bandy || []) for (let i = Math.round(a * N); i < b * N; i++) for (const e of sg ? [sg] : [1, -1]) P[ix(i)][e > 0 ? 'wl' : 'wr'] = Hw + w;
@@ -239,7 +241,7 @@ const TYRES = {
 };
 for (const t of Object.values(TYRES)) { t.mu[13] = +(t.mu[1] * (1 - t.wet[1])).toFixed(3); t.wet[13] = 0; t.mu[14] = t.mu[11]; t.wet[14] = t.wet[11]; } // 13: mokra łata na suchym asfalcie, 14: piaszczysty szuter
 const ROUGH = [.009, 0, .028, .005, .009, 0, .019, .009, .005, .003, .022, .012, .014, 0, .008]; // nierówności: kamienisty szuter podbija auto, ubity jest gładki
-const env = { wet: 0 }, side = d => T.pob && d < T.Hw + T.pob ? 11 : T.off;
+const env = { wet: 0 }, side = d => T.pob && d < T.Hw + T.pob ? T.def.pobA ? 1 : 11 : T.off;
 const BASE = { m: 1250, a: 1.22, b: 1.28, tw: .78, rw: .32, cg: .46, k: 31000, c: 3300, power: 215000, fmax: 9000, brake: 13500, bias: .58, rear: .58, peaky: .25, grip: 1, balF: 0, vmax: 58, looseSusp: 0, tyre: 'gravel' };
 const GR = [0, .24, .37, .51, .66, .82, 1];
 // Oś opony: koło ma własną prędkość u. Poślizg wzdłużny i boczny składają się w jeden wektor,
@@ -279,7 +281,10 @@ class Car {
       const w = this.wheel[i], lz = i < 2 ? C.a : -C.b, lx = i % 2 ? -C.tw : C.tw;   // 0 LP, 1 PP, 2 LT, 3 PT
       const wx = this.x + sn * lz + cs * lx, wz = this.z + cs * lz - sn * lx, q = query(wx, wz, this.s);
       const off = q.d > T.Hw + .35; const sf = q.p ? q.p.surf : 2; w.surf = off ? side(q.d) : sf;
-      const rough = off ? .03 : ROUGH[w.surf], g = q.h + rough * Math.sin(wx * 2.3) * Math.sin(wz * 1.9);
+      let rough = off ? .03 : ROUGH[w.surf], g = q.h; w.tar = 0; const tp = q.p;
+      // najazd na tarkę: ząbki co 80 cm, wyższe ku zewnętrznej
+      if (tp && tp.tk && q.d > T.Hw - .15 && q.d < T.Hw + .95 && (q.lat > 0 ? tp.tk & 1 : tp.tk & 2)) { w.tar = 1; w.surf = 1; rough = 0; const al = tp.s + (wx - tp.x) * Math.sin(tp.th) + (wz - tp.z) * Math.cos(tp.th); g += .035 + .034 * Math.sin(al * 7.85); }
+      g += rough * Math.sin(wx * 2.3) * Math.sin(wz * 1.9);
       const gv = init ? 0 : clamp((g - w.g) / dt, -14, 14); w.g = g;
       // amortyzator progresywny: wolny ruch nadwozia tłumi mocno, a szybkie uderzenie od kamienia czy krawędzi przepuszcza, zamiast kopać autem
       const mount = this.y + this.pitch * lz + this.roll * lx, mv = this.vy + this.vp * lz + this.vr * lx;
