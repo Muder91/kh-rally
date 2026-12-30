@@ -60,6 +60,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 /* z padem kamera i powrót na drogę są pod przyciskami, na ekranie zostaje sama pauza */
 .haspad #tools button:not(#bpause){display:none}.haspad #tools button{opacity:.6}
 #mapa{position:absolute;right:var(--p);top:calc(var(--g) + 38px);width:88px;height:88px}#mapa svg{width:100%;height:100%;display:block}
+#clock.malo{color:#ff8272}#mapa canvas{position:absolute;inset:0;width:100%;height:100%}#mapa svg{position:relative}.teren #mapa{width:118px;height:118px}.bm{fill:#fff;stroke:#14211d;stroke-width:1.4}.bm.ma{fill:#3fdc86}.bm.ta{fill:var(--akc);r:5}#strz{fill:#ff4a3d;stroke:#fff;stroke-width:1.2}
 #zegary{position:absolute;right:var(--p);bottom:var(--d);display:flex;align-items:flex-end;gap:14px}
 #dmap{width:28px;text-align:center;text-shadow:var(--cien)}#dmap svg{display:block;width:28px;height:45px;margin:auto}#dmap path,#dmap rect{stroke:#0a1411;stroke-width:2.6;paint-order:stroke;stroke-opacity:.55}
 #dmg{display:block;font-size:13px;line-height:15px;font-weight:700}#dmg:empty{display:none}
@@ -82,6 +83,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .pad.on{background:#fff;color:var(--tusz)}
 #pg{right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 24px);width:88px;height:120px;border-color:#fff}
 #pb{right:calc(var(--sr) + 112px);bottom:calc(var(--sb) + 24px);width:84px;height:88px}
+#pr{display:none;right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 152px);width:88px;height:44px;font-size:14px}.wteren #pr{display:grid}
 #ph{right:calc(var(--sr) + 112px);bottom:calc(var(--sb) + 120px);width:84px;height:58px}
 .touch:not(.haspad) #zegary{right:auto;left:calc(var(--sl) + 18px);bottom:calc(var(--sb) + 94px)}
 @container (max-width:560px){#note{top:calc(var(--g) + 56px);left:var(--l);transform:none}#cp{position:absolute;top:130px}#msg{top:calc(var(--g) + 200px);max-width:88cqw}.tor #msg{top:calc(var(--g) + 140px)}}
@@ -101,7 +103,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
   <div id="zegary"><div id="dmap"></div><div id="speed"><div id="rev"><i></i></div><b class="num" id="kmh">0</b><b class="num" id="bieg">1</b><small>km/h</small><small>bieg</small></div></div>
   <div id="big"></div><div id="msg"></div>
 </div>
-<div id="touch"><div id="steer"><div id="track"><div id="knob"></div></div></div><div class="pad" id="ph">Ręczny</div><div class="pad" id="pb">Hamulec</div><div class="pad" id="pg">Gaz</div></div>
+<div id="touch"><div id="steer"><div id="track"><div id="knob"></div></div></div><div class="pad" id="pr">Reduktor</div><div class="pad" id="ph">Ręczny</div><div class="pad" id="pb">Hamulec</div><div class="pad" id="pg">Gaz</div></div>
 
 <style>
 /* --- MENU: białe tło, ciemny tusz, żółty tylko na tym, co jest pod palcem albo padem. Po prawej rysunek trasy --- */
@@ -180,12 +182,13 @@ input[type=range]{width:100%;accent-color:var(--tx);height:44px;margin:0}input[t
 <button id="tap" hidden><b>KH Rally 2002</b><span>Dotknij, żeby zacząć</span></button>
 </div>
 
+<script src="teren.js"></script>
 <script src="sim.js"></script>
 <script src="data.js"></script>
 <script src="trasy.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="livery.js"></script>
-<script src="szkody.js"></script><script src="cars3d.js"></script>
+<script src="szkody.js"></script><script src="cars3d.js"></script><script src="terenowka.js"></script>
 <script src="structures.js"></script>
 <script src="scene.js"></script>
 <script src="sound.js"></script>

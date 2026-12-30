@@ -1,7 +1,7 @@
 // Wersja na ekran główny telefonu: gra działa też bez internetu.
 // Kod gry idzie najpierw z sieci (nowa wersja sama się pojawia), a gdy sieci brak lub jest wolna, z pamięci. Muzyka, modele i biblioteka 3D najpierw z pamięci.
 const NAZWA = 'kh-rally-1', TRZY = 'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js';
-const KOD = ['./', 'fonty.css', 'sim.js', 'data.js', 'trasy.js', 'livery.js', 'szkody.js', 'cars3d.js', 'structures.js', 'scene.js', 'sound.js', 'game.js', 'career.js', 'manifest.webmanifest'];
+const KOD = ['./', 'fonty.css', 'teren.js', 'sim.js', 'data.js', 'trasy.js', 'livery.js', 'szkody.js', 'cars3d.js', 'terenowka.js', 'structures.js', 'scene.js', 'sound.js', 'game.js', 'career.js', 'manifest.webmanifest'];
 const DUZE = [TRZY, 'audio/pilot.mp3', 'audio/menu.mp3', 'audio/odcinek.mp3', 'auta/tora.bin', 'auta/strix.bin', 'auta/baram.bin', 'auta/hayate.bin'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(NAZWA).then(async c => { await c.addAll(KOD); await Promise.all(DUZE.map(u => c.add(u).catch(() => {}))); })); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('kh-rally-') && n !== NAZWA).map(n => caches.delete(n)))).then(() => self.clients.claim())));

@@ -367,5 +367,12 @@ const PAR = {"mix":{"mc1":{"1":0.74,"3":0.19,"5":0.08},"mc2":{"1":0.7,"3":0.22,"
 // długość odcinków w metrach, liczy ją tools/seeds.js
 const LEN = {"mc1":5068,"mc2":4130,"mc3":6240,"mcp":3368,"se1":5430,"se2":4372,"se3":6646,"sep":3436,"ke1":4848,"ke2":6604,"ke3":4374,"kep":3414,"hr1":5208,"hr2":4022,"hr3":5922,"hrp":3340,"pt1":5536,"pt2":3876,"pt3":6692,"ptp":3236,"mx1":5726,"mx2":3798,"mx3":6436,"mxp":3208,"ar1":5246,"ar2":4084,"ar3":6868,"arp":3606,"gr1":5436,"gr2":4280,"gr3":6306,"grp":3262,"pl1":5780,"pl2":6068,"pl3":4424,"plp":3246,"fi1":5688,"fi2":4474,"fi3":6964,"fip":3568,"es1":4864,"es2":6358,"es3":4038,"esp":3192,"it1":5940,"it2":4354,"it3":6442,"itp":3066,"gb1":5346,"gb2":3922,"gb3":6400,"gbp":3286,"jp1":4930,"jp2":3872,"jp3":6060,"jpp":5702,"lo1":1706,"lo2":1874,"lo3":2406,"lo4":2236,"lo5":2182,"lo6":1984,"lo7":2120,"lo8":2772,"ok1":3412,"ok2":3504,"ok3":3146,"ok4":3214,"ok5":3442,"kr1":4640,"kr2":4392,"kr3":4430,"ka1":3200,"ka2":4100,"pd1":3500,"pd2":4000,"bb1":2700,"bb2":2840,"ds1":4100,"ds2":4200,"pk1":4600,"pk2":4730,"to1":1524,"to2":1472,"to3":2290,"to4":1204,"t_salon":300,"t_plac":314,"t_szuter":600,"t_asfalt":602,"t_nawroty":574,"t_snieg":548};
 for (const d of DRIVERS.concat(LDRIVERS)) KRAJ[d[0]] = 'PL';
-root.Data = { WTEAM, KRAJ, TERM, ODP, R2PART, EDRIVERS, RDRIVERS, kmOf, charakter, WOLF, SEEDS, LEN, STAGES, RALLIES, CARS, PARTS, TYRE_SHOP, CAGE, WEATHER, TIMES, LEVELS, LICENCES, SPONSORS, COND, FACTORY, PARTNERS, STAFF, DRIVERS, WDRIVERS, LDRIVERS, LOCAL, TORY, KONTRAKTY, spec, rating, physics, PAR };
+// Tryb terenowy (nagroda za tytuł mistrza świata w karierze). kg, moc, siła na szosowych przełożeniach; reduktor w sim.js
+const TEREN = {
+  trasy: { kamien: { name: 'Kamieniołom', d: 'Trzy piętra skał, zalane wyrobisko i hałda. Rampą dłużej, ścianą krócej.' } },
+  auta: { mesa: { brand: 'Ridgeback', name: 'Mesa', d: 'Krótka i zwrotna. Wspina się tam, gdzie inne zawracają.', kw: 150, kg: 1780, L: 4.0, W: 1.86, H: 1.86,
+    phys: { m: 1780, a: 1.2, b: 1.24, tw: .8, rw: .41, cg: .52, k: 1780 * 9.5, c: 1780 * 1.55, z0: .42, power: 150000, fmax: 9200, brake: 1780 * 8.6, bias: .6, rear: .52, peaky: .08, grip: 1.02, vmax: 36, arb: 150, tyre: 'teren', bezw: .95 }, eng: { cyl: 6, rev: .82 } } }
+};
+STAGES.kamien = { test: 1, teren: 'kamieniolom', name: 'Kamieniołom', theme: 'kamieniolom', surf: 'skały, błoto i woda', off: 300 };
+root.Data = { TEREN, WTEAM, KRAJ, TERM, ODP, R2PART, EDRIVERS, RDRIVERS, kmOf, charakter, WOLF, SEEDS, LEN, STAGES, RALLIES, CARS, PARTS, TYRE_SHOP, CAGE, WEATHER, TIMES, LEVELS, LICENCES, SPONSORS, COND, FACTORY, PARTNERS, STAFF, DRIVERS, WDRIVERS, LDRIVERS, LOCAL, TORY, KONTRAKTY, spec, rating, physics, PAR };
 })(typeof window === 'undefined' ? globalThis : window);

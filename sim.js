@@ -172,13 +172,21 @@ const terrainBase = (x, z) => { if (GH) { const [h, f] = GH(x, z); return h + (S
 
 const T = {}, P = [], CELL = 60, hash = new Map();
 // wczytuje trasę; T i P to zawsze te same obiekty, zmienia się zawartość
-function load(def) { const t = buildTrack(def); P.length = 0; for (const p of t.P) P.push(p); Object.assign(T, t, { P }); hash.clear(); obs.clear(); for (const p of P) { const k = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); (hash.get(k) || hash.set(k, []).get(k)).push(p); }
+function load(def) { if (def.teren) return loadTeren(def); T.open = null; const t = buildTrack(def); P.length = 0; for (const p of t.P) P.push(p); Object.assign(T, t, { P }); hash.clear(); obs.clear(); for (const p of P) { const k = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); (hash.get(k) || hash.set(k, []).get(k)).push(p); }
   for (const b of T.blocks) { const p = P[b.i]; if (b.opony) { const w = b.sg > 0 ? p.wl : p.wr, k = w ? w - .4 : T.Hw + 7.8; b.do = k; for (let l = b.inn + .3; l < k; l += .55) for (const al of [0, .58]) addObstacle(p.x + Math.cos(p.th) * l * b.sg + Math.sin(p.th) * al, p.z - Math.sin(p.th) * l * b.sg + Math.cos(p.th) * al, .3).soft = 1; continue; } for (let l = .5; l < T.Hw + .6; l += .9) addObstacle(p.x + Math.cos(p.th) * l * b.sg, p.z - Math.sin(p.th) * l * b.sg, .5); } }
 
+// tryb terenowy: zamiast drogi jest T.open (teren.js), a P to tylko start i bramki
+function loadTeren(def) {
+  const O = root.Teren.build(def.teren, noise, rng), pk = [{ x: O.start[0], z: O.start[1] }, ...O.bramki]; P.length = 0; hash.clear(); obs.clear(); GH = null; HILLS = []; SEA = null; OX = def.off || 0;
+  pk.forEach((p, i) => { const n = pk[i + 1] || pk[1]; P.push({ i, s: i * DS, x: p.x, z: p.z, y: O.wys(p.x, p.z), th: i ? Math.atan2(n.x - p.x, n.z - p.z) : O.start[2] / 57.29578, k: 0, surf: 10, zone: '', cl: 0, fl: 0, wl: 0, wr: 0, soft: 0, el: 0, line: 0, fn: 0, cb: 0, br: 0, ch: null, mw: 0, ms: 0 }); });
+  Object.assign(T, { P, N: P.length, loop: 0, laps: 0, hills: [], notes: [], fords: [], gates: [], blocks: [], crowd: [], junc: [], ronda: [], chap: [], multi: false, wk: 1, Hw: 4, pob: 0, mt: 0, off: 2, start: 0, finish: 1e9, def, open: O });
+}
+const OP = { s: 0, x: 0, z: 0, y: 0, th: 0, k: 0, surf: 10, zone: '', cl: 0, wl: 0, wr: 0, soft: 0, el: 0, line: 0, cb: 0, br: 0, ch: null, mw: 0, ms: 0, fn: 0 };
 // wysokość, odległość od osi drogi i najbliższy punkt trasy
 const Q = { el: 1e3, ep: null, cut: 0, h: 0, d: 0, lat: 0, p: null };
 // hs: pozycja auta na trasie; na estakadach liczy się tylko najbliższy kawałek drogi, a nie ten poniżej
 function query(x, z, hs) {
+  if (T.open) { const h = T.open.h(x, z); OP.s = hs || 0; OP.x = x; OP.z = z; OP.y = h; OP.surf = T.open.surf(x, z, h); Q.p = OP; Q.h = h; Q.cut = Q.d = Q.lat = Q.cb = 0; Q.el = 1e3; Q.ep = null; return Q; }
   if (env.flat) { const p = P[clamp(Math.round((hs || 0) / DS), 0, T.N - 1)]; Q.p = p; Q.h = Q.cut = Q.d = Q.lat = Q.cb = 0; Q.el = 1e3; Q.ep = null; return Q; }
   const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); let best = 1e9, bp = null, sw = 0, sy = 0, sc = 0, sf = 0, sb = 0, be = 1e6, ep = null; const car = T.multi && hs !== undefined;
   for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) {
@@ -207,7 +215,7 @@ function river(f, x, z) { const fx = x - f.x, fz = z - f.z, al = fx * Math.sin(f
 function carve(f, x, z) { const q = river(f, x, z); if (!q) return; const H = T.Hw, { L, a, half, bank, w } = q, end = 1 - smooth(80, 102, L), c = (1 - smooth(half - 1.5, half + bank, a)) * end * smooth(H, H + 2.6, L);
   Q.h = Q.h * (1 - c) + (f.bed - .22 - .6 * (1 - smooth(0, half, a)) * w) * c; const up = f.y + .7 * smooth(half + bank - 1.5, half + bank + 5, a) - .25; if (Q.h < up && a > half + 1) Q.h += (up - Q.h) * smooth(H + 1, H + 7, L) * smooth(half + 1, half + bank, a) * (1 - smooth(34, 44, a)); }
 // głębokość wody w punkcie o wysokości terenu h (ujemna: ponad wodą)
-function flood(x, z, h) { let d = -9; for (const f of T.fords) if (river(f, x, z)) d = Math.max(d, f.y - h); return d; }
+function flood(x, z, h) { if (T.open) return T.open.woda - h; let d = -9; for (const f of T.fords) if (river(f, x, z)) d = Math.max(d, f.y - h); return d; }
 
 // przeszkody
 const obs = new Map(), OC = 8;
@@ -226,7 +234,8 @@ const TYRES = {
   gravel: { mu: [1, .87, 1.02, .82, .95, .9, 1.04, 1, .87, 1, 1, 1, 1.04], wet: [.1, .24, .14, .08, .08, .1, .06, 0, .24, .1, .1, .1, .06] },
   asphalt: { mu: [.82, 1.06, .74, .6, .7, .78, .66, .75, 1.06, .82, .82, .82, .66], wet: [.24, .4, .3, .1, .1, .1, .14, 0, .4, .24, .24, .24, .14] },
   rain: { mu: [.92, .96, .92, .78, .9, .88, .96, .97, .96, .92, .92, .92, .96], wet: [.05, .1, .1, .05, .05, .1, .04, 0, .1, .05, .05, .05, .04] },
-  snow: { mu: [.88, .82, .95, 1.22, 1.15, 1.75, .95, .95, .82, .88, .88, .88, .95], wet: [.1, .25, .14, .04, .04, .05, .08, 0, .25, .1, .1, .1, .08] }
+  snow: { mu: [.88, .82, .95, 1.22, 1.15, 1.75, .95, .95, .82, .88, .88, .88, .95], wet: [.1, .25, .14, .04, .04, .05, .08, 0, .25, .1, .1, .1, .08] },
+  teren: { mu: [1.04, .8, 1.08, .95, 1.1, .85, 1.22, 1.3, .8, 1, 1.12, 1.12, 1.12], wet: [.06, .24, .08, .06, .05, .1, .03, 0, .24, .08, .06, .05, .04] }
 };
 for (const t of Object.values(TYRES)) { t.mu[13] = +(t.mu[1] * (1 - t.wet[1])).toFixed(3); t.wet[13] = 0; t.mu[14] = t.mu[11]; t.wet[14] = t.wet[11]; } // 13: mokra łata na suchym asfalcie, 14: piaszczysty szuter
 const ROUGH = [.009, 0, .028, .005, .009, 0, .019, .009, .005, .003, .022, .012, .014, 0, .008]; // nierówności: kamienisty szuter podbija auto, ubity jest gładki
@@ -243,7 +252,7 @@ function axle(u0, vx, vy, L, B, C, Fd, Fb, dt, ex) { // ex: zapas asysty przy ha
   for (let i = 0; i < 18; i++) { const u = (lo + hi) / 2, g = K * (u - u0) - Fd + (u > 0 ? Fb : -Fb) + F(u) * (u - vx) / den; if (g > 0) hi = u; else lo = u; }
   const u = Math.abs(lo + hi) < .01 ? 0 : (lo + hi) / 2, f = F(u); AX[0] = u; AX[1] = f * (u - vx) / den; AX[2] = f * sy;
 }
-const makeCfg = o => { const C = Object.assign({}, BASE, o); C.Iz = C.m * 1.72 * (o.bezw || 1); C.rest = .2 + G0 * C.m / (4 * C.k); C.Ip = C.m * 1.36; C.Ir = C.m * .5; C.arb = o.arb || 230; C.gears = GR.map(g => g * C.vmax); return C; };
+const makeCfg = o => { const C = Object.assign({}, BASE, o); C.Iz = C.m * 1.72 * (o.bezw || 1); C.rest = .2 + G0 * C.m / (4 * C.k); C.Ip = C.m * 1.36; C.Ir = C.m * .5; C.arb = o.arb || 230; C.z0 = o.z0 || .23; C.gears = GR.map(g => g * C.vmax); return C; };
 // Ciążenie w pionie mocniejsze niż ziemskie: krótsze loty, szybsze zawieszenie, twardsze lądowania.
 // Opony dostają nacisk przeliczony z powrotem na 9,81, więc przyczepność i czasy się nie zmieniają.
 const GV = 17.5, GK = GV / G0, GC = Math.sqrt(GK) * 1.12;
@@ -253,6 +262,10 @@ class Car {
   setDamage(t, dm) { const z = { f: 0, b: 0, l: 0, r: 0, eng: 0, steer: 0, susp: [0, 0, 0, 0], tyre: [0, 0, 0, 0], tot: t };
     if (dm && dm.tot > 0) { const k = clamp(t / dm.tot, 0, 1); for (const q of ['f', 'b', 'l', 'r', 'eng', 'steer']) z[q] = dm[q] * k; z.susp = dm.susp.map(v => v * k); if (k > 0 && dm.tyre) z.tyre = dm.tyre.slice(); } else if (t) { z.f = t; z.r = t * .6; z.eng = t * .7; z.susp = [t * .3, t * .5, 0, t * .2]; }
     if (dm && dm.v) z.v = Object.assign({}, dm.v); this.damage = t; this.dm = z; }
+  // ustawia auto w dowolnym miejscu terenu (wyciągarka)
+  placeAt(x, z, th) { this.place(0); this.x = x; this.z = z; this.th = th; this.y = query(x, z, 0).h + this.C.rw + this.C.rest; this.wheels(0, true); }
+  // reduktor: trzy razy większa siła, za to wolno
+  reduktor(on) { const C = this.C; this.low = !!on; C.fmax0 = C.fmax0 || C.fmax; C.vmax0 = C.vmax0 || C.vmax; C.fmax = C.fmax0 * (on ? 2.1 : 1); C.gears = GR.map(g => g * C.vmax0 * (on ? .36 : 1)); }
   place(s) {
     const p = P[clamp(Math.round(s / DS), 0, T.N - 1)];
     Object.assign(this, { x: p.x, z: p.z, th: p.th, vx: 0, vz: 0, w: 0, vy: 0, pitch: 0, roll: 0, vp: 0, vr: 0, steer: 0, gear: 1, rpm: .2, s: p.s, d: 0, lat: 0, vf: 0, vl: 0, air: 0, spin: 0, hit: 0, shift: 0, ax: 0, ay: 0, land: 0, calm: 0, surf: p.surf, slide: 0, uf: 0, ur: 0, slipF: 0, slipR: 0, ays: 0, deep: 0, q: p.s, fyf: 0, fyr: 0, bc: 0 });
@@ -271,9 +284,9 @@ class Car {
       // amortyzator progresywny: wolny ruch nadwozia tłumi mocno, a szybkie uderzenie od kamienia czy krawędzi przepuszcza, zamiast kopać autem
       const mount = this.y + this.pitch * lz + this.roll * lx, mv = this.vy + this.vp * lz + this.vr * lx;
       const comp = g + C.rw + C.rest - mount; w.comp = comp; w.N = 0;
-      if (comp > 0) { let f = C.k * GK * Math.min(comp, .37) + C.c * GC * amor(gv - mv); if (comp > .23) f += (Math.min(comp, .33) - .23) * 130000 * GK; if (comp > .37) deep = Math.max(deep, comp - .37); w.N = clamp(f, 0, 26000 * GK); on++; }
+      if (comp > 0) { let f = C.k * GK * Math.min(comp, C.z0 + .14) + C.c * GC * amor(gv - mv); if (comp > C.z0) f += (Math.min(comp, C.z0 + .1) - C.z0) * 130000 * GK; if (comp > C.z0 + .14) deep = Math.max(deep, comp - C.z0 - .14); w.N = clamp(f, 0, 26000 * GK); on++; }
       // koło na ekranie: krótszy skok i własna bezwładność, drobne nierówności znikają w oponie
-      { const cel = Math.max(-.34, g + C.rw - mount); w.o = init || w.o === undefined ? cel : w.o + (cel - w.o) * Math.min(1, dt * 13); w.y = mount + clamp(w.o, cel - .03, cel + .06); }
+      { const cel = Math.max(-C.z0 - .11, g + C.rw - mount); w.o = init || w.o === undefined ? cel : w.o + (cel - w.o) * Math.min(1, dt * 13); w.y = mount + clamp(w.o, cel - .03, cel + .06); }
       F += w.N; Mp += w.N * lz; Mr += w.N * lx;
     }
     this.deep = deep; this.on = on; return [F, Mp, Mr];
@@ -347,7 +360,7 @@ class Car {
       if (vf > 3) { // obrót, którego chce kierowca: gałka razy przyczepność przodu. Auto wchodzi w zakręt od razu, a nie dopiero, gdy opony się ułożą
         const tor = Y / C.m / Math.max(sp, 6), chce = inp.steer * Lf / C.m * 2 * .92 / Math.max(sp, 6), u = (hand ? 1 : .5) * (inp.steer * beta > 0 ? 0 : 1) * smooth(.45, .15, bok); M -= C.Iz * (this.w - clamp(tor + (chce - tor) * u, -1.6, 1.6)) * (4 + 1 * A) * smooth(4, 13, sp) * Math.max(1 - .85 * Math.min(1, this.dr), dz * .75) * (1 - .45 * kick * into); }
       if (vf > 4) M -= C.Iz * clamp(this.bc - beta, -.5, .5) * (30 - 14 * E0 + 16 * dz) * (k0 === 1 ? 1 - E0 * (1 - Math.max(.6 * mok, dz)) : 1) * smooth(6 - 3 * dz, 13 - 5 * dz, sp) * Math.max(1 - Math.min(1, this.dr), dz);
-      const rr = SURF[W[2].surf].rr; X -= clamp(vf * 400, -rr, rr);
+      const rr = SURF[W[2].surf].rr * (T.open ? W[2].surf === 6 ? 3.4 : W[2].surf === 11 ? 1.9 : W[2].surf === 7 ? 1.2 : 1 : 1); X -= clamp(vf * 400, -rr, rr);
       for (let i = 0; i < 4; i++) if (dm.tyre[i] || dm.susp[i] > .3) { const q = clamp(vf * 200, -1, 1) * (dm.tyre[i] ? 700 : 0) + clamp(vf * 200, -1, 1) * dm.susp[i] * 260; X -= q; M += (i % 2 ? -C.tw : C.tw) * q; }
     } else M -= this.w * 900;
     if (this.on > 1 && sp > 3) { const q = C.m * (KIN[W[2].surf] === 1 ? 1.5 : 2.3) * smooth(.1, .75, bok) * Math.min(1, sp / 10); X -= q * vf / sp; Y -= q * vl / sp; }
@@ -365,7 +378,7 @@ class Car {
     this.vy += (F / C.m - GV) * dt; this.y += this.vy * dt;
     this.vp += ((Mp + X * C.cg * GK) / C.Ip - (this.on ? 0 : this.vp * .6)) * dt; this.vr += ((Mr + Y * C.cg * GK) / C.Ir - (this.on ? 0 : this.vr)) * dt;
     // stabilizatory: rajdówka jest zwarta. Nadwozie trzyma płaszczyznę drogi, przechyla się o 2-3 stopnie i nie huśta się po zakręcie
-    { const o = this.on / 4, rz = ((W[0].g + W[2].g) - (W[1].g + W[3].g)) / (4 * C.tw), pz = ((W[0].g + W[1].g) - (W[2].g + W[3].g)) / (2 * (C.a + C.b)), kr = (clamp(rz, -.5, .5) - this.rz) * 16, kp = (clamp(pz, -.5, .5) - this.pz) * 16; this.rz += kr * dt; this.pz += kp * dt; this.vr -= o * (C.arb * (this.roll - this.rz) + 26 * (this.vr - clamp(kr, -2, 2))) * dt; this.vp -= o * (45 * (this.pitch - this.pz) + 9 * (this.vp - clamp(kp, -2, 2))) * dt; }
+    { const o = this.on / 4, rz = ((W[0].g + W[2].g) - (W[1].g + W[3].g)) / (4 * C.tw), pz = ((W[0].g + W[1].g) - (W[2].g + W[3].g)) / (2 * (C.a + C.b)), kr = (clamp(rz, -.55, .55) - this.rz) * 16, kp = (clamp(pz, -.68, .68) - this.pz) * 16; this.rz += kr * dt; this.pz += kp * dt; this.vr -= o * (C.arb * (this.roll - this.rz) + 26 * (this.vr - clamp(kr, -2, 2))) * dt; this.vp -= o * (45 * (this.pitch - this.pz) + 9 * (this.vp - clamp(kp, -2, 2))) * dt; }
     this.calm -= dt; if (this.deep) { this.y += this.deep; if (this.vy < 0) this.vy *= .3; } // auto wepchnięte w skarpę: podnieś, nie wystrzel
     if (this.on) this.vy = Math.min(this.vy, (this.calm > 0 ? .8 : 3.4) + Math.min(this.calm > 0 ? 1.2 : 5.5, Math.max(0, vf * clamp(sl, -.4, .4) + vl * clamp(sr, -.3, .3)))); this.vp = clamp(this.vp, -3, 3); this.vr = clamp(this.vr, -3.5, 3.5);
     this.pitch = clamp(this.pitch + this.vp * dt, -.7, .7); this.roll = clamp(this.roll + this.vr * dt, -.6, .6);
@@ -378,6 +391,10 @@ class Car {
   }
   collide() {
     const sn = Math.sin(this.th), cs = Math.cos(this.th);
+    if (T.open) { // ściana wyrobiska: za stromo, żeby wjechać, więc działa jak mur; granica mapy to las
+      for (const lz of [1.75, -1.6]) { const x = this.x + sn * lz, z = this.z + cs * lz, [gx, gz] = T.open.nach(x, z), g = Math.hypot(gx, gz); if (g > 1.02 && (this.vx * gx + this.vz * gz) > 0 && T.open.wys(x, z) > this.y - .5) this.bounce(-gx / g, -gz / g, .015, lz, .35, .05); }
+      const r = Math.hypot(this.x, this.z); if (r > T.open.R) this.bounce(-this.x / r, -this.z / r, Math.min(.2, r - T.open.R), 0, .2, .1);
+    }
     for (const lz of [1.15, -1.1]) {
       let x = this.x + sn * lz, z = this.z + cs * lz; const q = query(x, z, this.s), p = q.p;
       if (p && (p.wl || p.wr)) { const w = q.lat > 0 ? p.wl : p.wr, over = Math.abs(q.lat) - (w - .88); if (w && over > 0 && over < 3.2) { const sg = q.lat > 0 ? -1 : 1; this.bounce(sg * Math.cos(p.th), -sg * Math.sin(p.th), over, lz, p.soft ? .25 : .7, p.soft ? .08 : .14, 1); } }
