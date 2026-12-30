@@ -211,7 +211,7 @@ function camera(dt) {
     // kamera jedzie za autem: w skręcie i poślizgu widać trochę boku (najwyżej ok. 40 stopni), po wyprostowaniu wraca za tył
     const far = opt.cam === 0, D = (far ? 5.7 : 3.9) * (port ? 1.35 : 1) + (T.open ? .9 : 0), H = (far ? 1.95 : 1.35) * (port ? 1.3 : 1) + (T.open ? .55 : 0); let tgt = car.th; if (v > 4 && car.vf > 0) tgt += clamp((car.beta || 0) * .8, -.5, .5) * clamp((v - 4) / 6, 0, 1); let d = tgt - cth; d = Math.atan2(Math.sin(d), Math.cos(d)); cth += snap ? d : d * Math.min(1, dt * 4.8); { let o = car.th - cth; o = Math.atan2(Math.sin(o), Math.cos(o)); const m = .72; if (Math.abs(o) > m) cth += (o - Math.sign(o) * m) * (snap ? 1 : Math.min(1, dt * 14)); }
      { const a = snap ? 0 : clamp((v - (cv.v || 0)) / Math.max(dt, .004), -14, 10); cv.v = v; cv.a += (a - cv.a) * Math.min(1, dt * 3.2); cv.b += (clamp((car.w || 0) * v, -11, 11) - cv.b) * Math.min(1, dt * 2.6); if (snap) cv.a = cv.b = 0; }
-    const D2 = D + clamp(cv.a * .035, -.35, .32), bo = cv.b * .013, sc = Math.sin(cth), cc = Math.cos(cth), gx = car.x - sc * D2 + cc * bo, gz = car.z - cc * D2 - sc * bo; let gy = Math.max(car.y + H, query(gx, gz, car.s).h + .9); if (snap) cp.y = gy; cp.set(gx, cp.y + (gy - cp.y) * Math.min(1, dt * 9), gz); if (T.open) cp.y = Math.max(cp.y, query(gx, gz).h + .45); cam.position.copy(cp); look.set(car.x + sc * 3.5 + cc * bo * 1.5, car.y + (far ? .75 : .65) - cv.a * .008, car.z + cc * 3.5 - sc * bo * 1.5); cam.lookAt(look); }
+    const D2 = D + clamp(cv.a * .035, -.35, .32), bo = cv.b * .013, sc = Math.sin(cth), cc = Math.cos(cth), gx = car.x - sc * D2 + cc * bo, gz = car.z - cc * D2 - sc * bo; let gy = Math.max(car.y + H, query(gx, gz, car.s).h + .9); if (snap) cp.y = gy; cp.set(gx, cp.y + (gy - cp.y) * Math.min(1, dt * 9), gz); cp.y = Math.max(cp.y, (T.open ? query(gx, gz) : query(gx, gz, car.s)).h + .45); cam.position.copy(cp); look.set(car.x + sc * 3.5 + cc * bo * 1.5, car.y + (far ? .75 : .65) - cv.a * .008, car.z + cc * 3.5 - sc * bo * 1.5); cam.lookAt(look); }
   W.near.value = mode === 'menu' ? (port ? 6.2 : 5) : opt.cam === 2 ? .3 : (opt.cam ? 3 : 4.6) * (port ? 1.35 : 1);
   snap = false; if (mode === 'race' && !calm) { const k = shake * .12 + (car.on ? Math.min(1, v / 45) * (KN[car.surf] === 1 ? .003 : car.surf === 10 ? .02 : car.surf > 2 ? .006 : .011) : 0); cam.position.x += (Math.random() - .5) * k; cam.position.y += (Math.random() - .5) * k; } shake *= Math.exp(-dt * 6);
   if (Math.abs(cam.fov - fov) > .05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 5); cam.updateProjectionMatrix(); }
@@ -340,10 +340,14 @@ function drawCar(dt) {
 
 // --- pętla ---
 let inp = { steer: 0, gas: 0, brake: 0, hand: false, assist: .5 }, acc = 0, last = 0, dpr = Math.min(devicePixelRatio || 1, opt.gfx ? 1.75 : 1.25); const H = 1 / 120;
+let rozm = true;
 function resize() {
   const small = document.body.classList.contains('touch') || document.body.classList.contains('haspad'), port = innerHeight > innerWidth, st = $('stage'); rot = opt.land && small && port ? (opt.flip ? -1 : 1) : 0;
   st.classList.toggle('rot', !!rot); st.classList.toggle('flip', rot < 0); canRot = small && port;
-  const w = st.clientWidth, h = st.clientHeight; W.renderer.setPixelRatio(dpr); W.renderer.setSize(w, h, false); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); W.pm.uniforms.h.value = h * dpr * .9; W.resized(); }
+  rozm = true; }
+// Zmiana rozmiaru czyści obraz, więc robimy ją dopiero tuż przed narysowaniem klatki. Inaczej na moment prześwituje zielone tło strony.
+let rozW = 0, rozH = 0, rozD = 0;
+function rozmiar() { rozm = false; const st = $('stage'), w = st.clientWidth, h = st.clientHeight; if (!w || !h || w === rozW && h === rozH && dpr === rozD) return; rozW = w; rozH = h; rozD = dpr; W.renderer.setPixelRatio(dpr); W.renderer.setSize(w, h, false); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); W.pm.uniforms.h.value = h * dpr * .9; W.resized(); }
 addEventListener('resize', resize); new ResizeObserver(resize).observe($('stage')); new MutationObserver(resize).observe(document.body, { attributes: true, attributeFilter: ['class'] }); resize();
 function tick(dt) {
   inp = input(dt); if (mode === 'race' && !T.open) Sim.pomoc(car, inp, opt.ham / 100, opt.tor / 100); if (mode === 'count') { const a = Math.ceil(count); count -= dt; const b = Math.ceil(count); $('big').textContent = count > 3 ? '' : count > 0 ? b : 'START'; if (a !== b && b < 4) { beep(b ? 520 : 1040, b ? .15 : .5); say([b ? 'c' + b : 'go'], !b); } if (count <= 0) mode = 'race'; }
@@ -378,7 +382,7 @@ let lot = 0, skr = 0;
 const PF = ['x', 'y', 'z', 'th', 'pitch', 'roll', 'steer'], pv = new Float64Array(11), nv = new Float64Array(11); let pvOk = 0;
 function stan(b) { for (let i = 0; i < 7; i++) b[i] = car[PF[i]]; for (let i = 0; i < 4; i++) b[7 + i] = car.wheel[i].y; }
 function wstaw(b, c, f) { for (let i = 0; i < 7; i++) car[PF[i]] = b[i] + (c[i] - b[i]) * f; for (let i = 0; i < 4; i++) car.wheel[i].y = b[7 + i] + (c[7 + i] - b[7 + i]) * f; }
-function render(dt) { if (!W.carM) return; const mid = pvOk && (mode === 'race' || mode === 'done' || mode === 'film'); if (mid) { stan(nv); if (Math.hypot(nv[0] - pv[0], nv[2] - pv[2]) < 1.5) wstaw(pv, nv, clamp(acc / H, 0, 1)); } rysuj(dt); if (mid) wstaw(nv, nv, 0); }
+function render(dt) { if (!W.carM) return; if (rozm) rozmiar(); const mid = pvOk && (mode === 'race' || mode === 'done' || mode === 'film'); if (mid) { stan(nv); if (Math.hypot(nv[0] - pv[0], nv[2] - pv[2]) < 1.5) wstaw(pv, nv, clamp(acc / H, 0, 1)); } rysuj(dt); if (mid) wstaw(nv, nv, 0); }
 function rysuj(dt) { if (job) { const w = cond(mode === 'film' || filmed ? 1 : mode === 'menu' ? 0 : clamp((prg() - T.start) / (T.finish - T.start), 0, 1)); W.weather(w, dt); Sim.env.wet = w.w; } drawCar(dt); W.dust(dt); camera(dt); W.follow(car); W.fall(dt, car.vx || 0, car.vz || 0); W.draw(); }
 // Dobór jakości do telefonu: gdy klatki nie trzymają 60 na sekundę, obraz robi się trochę mniejszy, a gdy jest zapas, wraca.
 // Jeśli zmniejszenie nic nie daje (np. tryb oszczędzania baterii trzyma 30 klatek), jakość wraca i zostaje.
@@ -393,6 +397,10 @@ function loop(t) {
   if (!window.__stop) requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; const dt = Math.abs(raw - 1 / 60) < .0016 ? 1 / 60 : clamp(raw, .001, .05); tick(dt); hud(); audio(); if (!(api.pusto && mode === 'menu')) render(mode === 'pause' ? 1e-5 : mode === 'replay' ? dt * R.tempo : dt);
   if ((mode === 'race' || mode === 'replay') && raw < .1) plynnosc(raw);
 }
+// Telefon potrafi zabrać grze kartę graficzną (mało pamięci, powrót z innej aplikacji). Wtedy pauza, a po oddaniu gra rysuje dalej.
+{ const kan = W.renderer.domElement, nap = $('wait'); let zeg = 0;
+  kan.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'race' || mode === 'count') togglePause(); nap.textContent = 'Przywracam obraz…'; nap.hidden = false; zeg = setTimeout(() => { nap.textContent = 'Telefon wyłączył grafikę gry. Zamknij ją i otwórz ponownie.'; }, 6000); });
+  kan.addEventListener('webglcontextrestored', () => { clearTimeout(zeg); W.post.drop(); rozW = 0; rozm = true; nap.hidden = true; }); }
 W.onThunder = () => { setTimeout(() => bang(.9, 90), 500); };
 const api = { wczytajOpt, pusto: false, POZ, poziom, PADM, KEYM, zlap, get lapie() { return !!lap; }, krec: false, jump(s) { setQ(s); lastS = s; ni = Math.max(0, T.notes.findIndex(n => n.s > s)); said = ni - 1; snap = true; count = -2; msgT = 0; $('big').textContent = $('msg').textContent = ''; }, run, resume, restart, powtorka, get rep() { return RP; }, get rywale() { return RV; }, get rr() { return R; }, get job() { return job; }, get maPowt() { return RP.len > 60 && !T.open; }, get teren() { return TR; }, reduktor, get redN() { return PNZ[redB()] || 'przycisk ' + redB(); }, get resN() { return PNZ[opt.padm.reset] || 'przycisk ' + opt.padm.reset; }, quit, showroom, opt, save, store, KEY, fmt, dfmt, resize, tick, hud, render, stepFx(dt) { drawCar(dt); W.dust(dt); }, key, vols, get film() { return F; }, endFilm() { if (mode === 'film') endFilm(); }, get canRot() { return canRot; }, start() { requestAnimationFrame(loop); }, setGfx(q) { opt.gfx = q; save(); W.setQuality(q); Jk.stop = 0; Jk.zak = {}; Jk.przed = 0; jakosc(0); }, get pad() { return padOn ? padName : padName === '!' ? '!' : ''; }, get car() { return car; }, get mode() { return mode; }, get time() { return time; }, get paused() { return mode === 'pause'; } };
 return api;

@@ -32,14 +32,14 @@ function noiseBuf(f) { const n = AC.sampleRate * 2, d = new Float32Array(n); f(d
 
 function build() {
   const out = gain(1), cmp = AC.createDynamicsCompressor(); cmp.threshold.value = -14; cmp.ratio.value = 5; cmp.attack.value = .004; cmp.release.value = .16; out.connect(cmp).connect(AC.destination);
-  const sfx = gain(0, out), mus = gain(0, out), voc = gain(0, out);
+  const sfx = gain(0, out), mus = gain(0, out), voc = gain(0, out), ui = gain(0, out); // ui: warsztat, słychać go w menu, gdy efekty jazdy milczą
   const white = noiseBuf((d, n) => { for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }), stones = noiseBuf((d, n) => { let l = 0; for (let i = 0; i < n; i++) { l += (Math.random() * 2 - 1 - l) * .35; d[i] = l * .5; } for (let k = 0; k < 420; k++) { const s = Math.random() * n | 0, a = Math.random() ** 2 * .9, w = 40 + Math.random() * 160, f = .08 + Math.random() * .35; for (let i = 0; i < w * 4; i++) d[(s + i) % n] += Math.sin(i * f) * a * Math.exp(-i / w); } });
   // pogłos tunelu i ulicy
   const ir = AC.createBuffer(2, AC.sampleRate * 1.3, AC.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { l += (Math.random() * 2 - 1 - l) * .45; d[i] = l * Math.exp(-i / AC.sampleRate / .3); } } const rv = AC.createConvolver(); rv.buffer = ir; rv.connect(sfx); const wet = gain(0, rv);
   const eOut = gain(.9, sfx); eOut.connect(wet); const hp = filt('highpass', 85, .7, eOut), e1 = filt('peaking', 190, .7, hp), e2 = filt('peaking', 720, .6, e1), eq = filt('peaking', 1900, .7, e2); e1.gain.value = -7; e2.gain.value = 6; eq.gain.value = 8; /* głośnik telefonu nie gra basu, warkot musi siedzieć w środku pasma */ const lp = filt('lowpass', 6000, .6, eq), eIn = gain(1, lp);
   const nz = (b, t, f, q) => { const g = gain(0, sfx), fl = filt(t, f, q, g); loop(b, fl); return [fl, g]; };
   const osc = (t, f, fl) => { const g = gain(0, sfx), o = AC.createOscillator(); o.type = t; o.frequency.value = f; o.connect(fl ? filt('lowpass', fl, .7, g) : g); o.start(); return [o, g]; };
-  B = { out, sfx, mus, voc, wet, eIn, lp, eOut, white, road: nz(stones, 'bandpass', 700, .4), spray: nz(stones, 'highpass', 1500, .4), skid: nz(white, 'bandpass', 1500, 5), slip: nz(white, 'bandpass', 900, .8), wind: nz(white, 'lowpass', 420, .3), rain: nz(white, 'highpass', 2600, .4), hiss: nz(white, 'bandpass', 5200, 2.5), whine: osc('sawtooth', 300, 2600), turbo: osc('sine', 5000) };
+  B = { out, ui, sfx, mus, voc, wet, eIn, lp, eOut, white, road: nz(stones, 'bandpass', 700, .4), spray: nz(stones, 'highpass', 1500, .4), skid: nz(white, 'bandpass', 1500, 5), slip: nz(white, 'bandpass', 900, .8), wind: nz(white, 'lowpass', 420, .3), rain: nz(white, 'highpass', 2600, .4), hiss: nz(white, 'bandpass', 5200, 2.5), whine: osc('sawtooth', 300, 2600), turbo: osc('sine', 5000) };
 }
 async function fetchBuf(n) { const r = await fetch('audio/' + n + '.mp3'); if (!r.ok) throw Error(n); const a = await r.arrayBuffer(); return new Promise((ok, no) => { const p = AC.decodeAudioData(a, ok, no); if (p && p.catch) p.catch(no); }); }
 // iPhone: zwykły element audio przełącza stronę w tryb odtwarzania, więc przełącznik wyciszenia nie zabiera dźwięku
@@ -65,10 +65,10 @@ const bang = (v, f = 240) => { burst(v, 'lowpass', f * 4, .5, .3); thump(v, f * 
 const splash = m => { burst(.75 * m, 'lowpass', 1500, .5, .75); burst(.6 * m, 'bandpass', 3200, .6, .9); thump(.5 * m, 110, .22); };
 // warsztat: klucz udarowy (koła, hamulce, zawieszenie) albo wkrętarka
 function warsztat(typ) {
-  if (!B || AC.state !== 'running') return; const t0 = AC.currentTime + .02, kl = typ === 'klucz', o = AC.createOscillator(), o2 = AC.createOscillator(), g = gain(0, filt('lowpass', kl ? 1900 : 3400, .8, B.sfx)); o.type = 'sawtooth'; o2.type = kl ? 'square' : 'triangle'; o.connect(g); o2.connect(g);
-  const n = kl ? 3 : 2, d = kl ? .42 : .62, p = kl ? .56 : .86; for (let i = 0; i < n; i++) { const a = t0 + i * p, hi = kl ? 170 : 540; for (const [q, m] of [[o, 1], [o2, kl ? .5 : 2.02]]) { q.frequency.setValueAtTime(hi * m * .35, a); q.frequency.linearRampToValueAtTime(hi * m, a + .09); q.frequency.linearRampToValueAtTime(hi * m * (kl ? .8 : .62), a + d); } g.gain.setValueAtTime(.0001, a); g.gain.linearRampToValueAtTime(kl ? .09 : .075, a + .04); g.gain.setValueAtTime(kl ? .09 : .075, a + d - .05); g.gain.linearRampToValueAtTime(.0001, a + d);
+  if (!B || AC.state !== 'running') return; const t0 = AC.currentTime + .02; B.cicho = t0 + 1.75; const kl = typ === 'klucz', o = AC.createOscillator(), o2 = AC.createOscillator(), g = gain(0, filt('lowpass', kl ? 1900 : 3400, .8, B.ui)); o.type = 'sawtooth'; o2.type = kl ? 'square' : 'triangle'; o.connect(g); o2.connect(g);
+  const n = kl ? 3 : 2, d = kl ? .42 : .62, p = kl ? .56 : .86; for (let i = 0; i < n; i++) { const a = t0 + i * p, hi = kl ? 170 : 540; for (const [q, m] of [[o, 1], [o2, kl ? .5 : 2.02]]) { q.frequency.setValueAtTime(hi * m * .35, a); q.frequency.linearRampToValueAtTime(hi * m, a + .09); q.frequency.linearRampToValueAtTime(hi * m * (kl ? .8 : .62), a + d); } g.gain.setValueAtTime(.0001, a); g.gain.linearRampToValueAtTime(kl ? .2 : .17, a + .04); g.gain.setValueAtTime(kl ? .2 : .17, a + d - .05); g.gain.linearRampToValueAtTime(.0001, a + d);
     // klucz: gęste metaliczne uderzenia; wkrętarka: na końcu terkocze sprzęgło
-    const od = kl ? .07 : d - .17, ile = kl ? 13 : 6; for (let k = 0; k < ile; k++) { const s = AC.createBufferSource(), v = gain(0, B.sfx), t = a + od + k * .027; s.buffer = B.white; s.connect(filt('bandpass', kl ? 2300 + (k % 3) * 320 : 1700, kl ? 4 : 6, v)); v.gain.setValueAtTime(kl ? .75 : .4, t); v.gain.exponentialRampToValueAtTime(.001, t + (kl ? .03 : .018)); s.start(t, Math.random()); s.stop(t + .04); } }
+    const od = kl ? .07 : d - .17, ile = kl ? 13 : 6; for (let k = 0; k < ile; k++) { const s = AC.createBufferSource(), v = gain(0, B.ui), t = a + od + k * .027; s.buffer = B.white; s.connect(filt('bandpass', kl ? 2300 + (k % 3) * 320 : 1700, kl ? 4 : 6, v)); v.gain.setValueAtTime(kl ? 1.5 : .8, t); v.gain.exponentialRampToValueAtTime(.001, t + (kl ? .03 : .018)); s.start(t, Math.random()); s.stop(t + .04); } }
   o.start(t0); o2.start(t0); o.stop(t0 + n * p + .1); o2.stop(t0 + n * p + .1);
 }
 function beep(f, l) { if (!B) return; const t = AC.currentTime, o = AC.createOscillator(), g = gain(0, B.sfx); o.frequency.value = f; g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + l); o.connect(g); o.start(t); o.stop(t + l); }
@@ -77,7 +77,7 @@ function beep(f, l) { if (!B) return; const t = AC.currentTime, o = AC.createOsc
 let lastT = 0;
 function update(s) {
   if (!B || AC.state !== 'running') return; const t = AC.currentTime, dt = clamp(t - lastT, .001, .1); lastT = t; const set = (p, v, k = .05) => p.setTargetAtTime(v, t, k), c = s.car, talking = talkEnd > t;
-  set(B.sfx.gain, s.run ? vol.sfx / 100 * .8 : 0, .1); set(B.voc.gain, vol.voc / 100 * .9); set(B.mus.gain, Math.pow(vol.mus / 100, 1.5) * (s.paused ? .35 : s.race ? (talking ? .62 : 1.15) : 1.5), .12);
+  set(B.sfx.gain, s.run ? vol.sfx / 100 * .8 : 0, .1); set(B.ui.gain, vol.sfx / 100, .03); set(B.voc.gain, vol.voc / 100 * .9); set(B.mus.gain, Math.pow(vol.mus / 100, 1.5) * (s.paused ? .35 : s.race ? (talking ? .62 : 1.15) : 1.5) * (t < B.cicho ? .35 : 1), .12);
   if (!s.run || !E) return; const e = s.eng, v = c.speed || 0, on = c.on ? 1 : 0, gas = s.gas, r0 = 1050 + clamp(c.rpm, 0, 1.1) * 6300 * (e.rev || 1);
   if (c.gear !== E.gear) { if (c.gear > E.gear && gas > .4) { E.cut = .09; if (e.rally) { burst(.3, 'bandpass', 420, .8, .1); thump(.22, 150, .07); if (Math.random() < .6) pop(); } } E.gear = c.gear; } E.cut = Math.max(0, E.cut - dt);
   E.rpm += (r0 - E.rpm) * Math.min(1, dt * 16); E.load += ((E.cut > 0 ? .05 : gas) - E.load) * Math.min(1, dt * 14); const rpm = E.rpm, ld = E.load;
@@ -88,7 +88,7 @@ function update(s) {
   if (e.rally && gas < .15 && n > .42 && Math.random() < dt * 9) pop(); E.gas = gas;
   set(B.whine[0].frequency, 120 + v * 31); set(B.whine[1].gain, e.rally ? Math.min(.05, v * .0016) * (.35 + ld * .65) : 0);
   const ks = Sim.KIN[c.surf], hard = ks === 1, snow = ks > 2 && ks < 6, wetS = ks > 5; set(B.road[0].frequency, 380 + v * 22); set(B.road[1].gain, on * Math.min(1, v / 36) * (hard ? .16 : snow ? .34 : .85)); set(B.spray[1].gain, on * Math.min(1, v / 40 + (c.slide || 0) * .7) * (hard ? 0 : wetS ? .5 : snow ? .16 : .42) * (v > 3 ? 1 : 0));
-  if (c.tarka && !(t < B.tarT)) { B.tarT = t + clamp(.8 / Math.max(6, v), .022, .1); burst(.3 + c.tarka * .3, 'lowpass', 210 + v * 5, 1.4, .05); thump(.3 + c.tarka * .3, 72 + v * .7, .05); }
+  if (c.tarka && !(t < B.tarT)) { B.tarT = t + clamp(.8 / Math.max(6, v), .022, .1); const m = .7 + c.tarka * .5; burst(m * .8, 'lowpass', 260 + v * 6, 1.4, .05); burst(m * 3.2, 'bandpass', 760 + v * 7, 1.8, .032); thump(m, 175 + v * 1.4, .045); } // środek pasma, bo głośnik telefonu nie gra basu
   const sl = on * clamp((c.slide || 0) + (c.spin || 0) * .3, 0, 1) * (v > 3 || c.spin > .3 ? 1 : 0); set(B.skid[0].frequency, 1150 + v * 14); set(B.skid[1].gain, hard && s.rain < .4 ? sl * .75 : 0); set(B.slip[1].gain, sl * (hard ? .12 : .6)); set(B.wind[1].gain, Math.min(.55, v * v / 2600)); set(B.rain[1].gain, s.rain * .15 * (s.zone === 'tunel' ? .1 : 1)); set(B.wet.gain, s.zone === 'tunel' ? .75 : s.zone === 'miasto' ? .16 : .03, .15);
 }
 function pop() { const v = .35 + Math.random() * .5; burst(v * .7, 'bandpass', 900 + Math.random() * 1200, .7, .07, B.eIn); thump(v * .55, 170 + Math.random() * 90, .09); }
