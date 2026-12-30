@@ -308,15 +308,17 @@ class Car {
     const k0 = KIN[this.wheel[2].surf], mok = k0 === 1 ? smooth(.15, .55, env.wet) : 1, trzy = beta * inp.steer < 0 && inp.gas > .3 && Math.abs(inp.steer) > .25 && sp > 6; this.dz = hand && sp > 5 ? 1 : Math.max(0, (this.dz || 0) - dt * (trzy ? .3 : 2.2)); const dz = this.dz;
     const luz0 = k0 === 1 ? .15 + .27 * mok : k0 === 0 ? .5 : k0 === 7 ? .25 : .54, luz = Math.max(luz0, dz * lerp(.42, .62, mok)), prz = inp.brake > .15 ? 1.25 : inp.gas < .25 ? 1.12 : 1;
     let cel = -clamp(Math.sign(inp.steer) * Math.pow(Math.abs(inp.steer), .8) * .82 + clamp(this.ays / (SURF[this.wheel[2].surf].mu * 9.8), -1, 1) * .62 * smooth(.02, .28, inp.steer * Math.sign(this.ays)), -1, 1) * luz * (C.rear === 0 ? .74 : C.rear === 1 ? 1.2 : 1) * prz * smooth(5 - 2 * dz, 11 - 4 * dz, vf + (sp - vf) * dz) * (1 - .45 * smooth(24, 42, sp)) * lerp(.94, .56 + .3 * dz, E0);
+    // Puszczona gałka: auto nie odkręca się gwałtownie do toru jazdy, tylko prostuje się łagodnie, bez kontry w drugą stronę.
+    const pusc = hand ? 0 : (1 - smooth(.12, .5, beta * inp.steer < 0 ? Math.abs(inp.steer) : 0)) * (1 - smooth(.08, .35, beta * inp.steer > 0 ? Math.abs(inp.steer) : 0)) * smooth(.05, .16, Math.abs(beta)) * smooth(5, 10, sp);
     if (hand) cel = -inp.steer * .6 * smooth(4, 9, sp); // ręczny: tył wychodzi do ok. 40 stopni i tam zostaje, bez obrotu w miejscu
-    this.bc = (this.bc || 0) + (cel - (this.bc || 0)) * Math.min(1, dt * (Math.abs(cel) > Math.abs(this.bc || 0) && cel * (this.bc || 0) >= 0 ? 7.5 : 9));
+    this.bc = (this.bc || 0) + (cel - (this.bc || 0)) * Math.min(1, dt * (Math.abs(cel) > Math.abs(this.bc || 0) && cel * (this.bc || 0) >= 0 ? 11 : 9 - 2 * pusc));
     const into = beta * inp.steer < 0 ? Math.abs(inp.steer) : 0;
     // Układ kierowniczy: koła same ustawiają się w kierunku jazdy (wyprzedzenie zwrotnicy), a gałka zadaje kąt pracy przedniej opony.
     // Dzięki temu pełny skręt przy 100 km/h daje pełną przyczepność, a nie pięć razy za duży obrót, który potem trzeba gasić.
     const sf0 = SURF[this.wheel[0].surf], zw = lerp(.88, 1, A) * (hand ? .8 : 1) * smooth(1.5, 5, sp), al = vf > 0 ? Math.atan2(vl + C.a * this.w, Math.max(vf, 3)) : 0;
     // wychylenie gałki jest proporcjonalne do siły bocznej, nie do kąta kół
     const ga = Math.abs(inp.steer), kt = lerp(ga * .5, Math.tan(Math.asin(ga * .99) / sf0.C) / sf0.B * (1.14 - .2 * smooth(18, 38, sp)), smooth(2, 11, sp)), tgt = clamp(Math.sign(inp.steer) * kt + al * zw + dm.steer * .07, -.62, .62);
-    const stq = (beta * (tgt - this.steer) > 0 ? 4.2 : 2.3) * (1 + (C.str || 0) * .05) * dt; this.steer += clamp(tgt - this.steer, -stq, stq); const de = this.steer;
+    const stq = (beta * (tgt - this.steer) > 0 ? 4.2 : 3.2) * (1 + (C.str || 0) * .05) * dt; this.steer += clamp(tgt - this.steer, -stq, stq); const de = this.steer;
     const [F, Mp, Mr] = this.wheels(dt, false), W = this.wheel; for (const w of W) w.N /= GK;
     const mix = (a, b, k) => (SURF[W[a].surf][k] * W[a].N + SURF[W[b].surf][k] * W[b].N) / Math.max(1, W[a].N + W[b].N), N0 = C.m * g / 4;
     // przyczepność rośnie wolniej niż nacisk: przerzucenie masy na jedno koło (balans, dohamowanie) zabiera trzymanie całej osi

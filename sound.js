@@ -28,6 +28,29 @@ function engine(e) { // e: { cyl, rev, turbo, rally }
   if (!B) return; const k = [e.cyl, e.rally].join(); if (k === engKey) return; engKey = k; if (E) for (const l of E.L) for (const s of [l.on[0], l.off[0]]) { try { s.stop(); } catch (_) {} s.disconnect(); }
   const L = RPM.map(r => { const mk = ld => { const g = gain(0, B.eIn), s = loop(buf(engineLoop(AC.sampleRate, e.cyl, r, ld, e.rally)), g); return [s, g]; }; return { r, on: mk(1), off: mk(0) }; }); E = { L, rpm: 1100, load: 0, boost: 0, gas: 0, gear: 1, cut: 0 };
 }
+// --- nawierzchnie: pętle składane z pojedynczych zdarzeń, żeby było słychać kamyki, a nie szum ---
+const petlaZ = (sr, sek, f) => { const n = sr * sek | 0, d = new Float32Array(n), R = Math.random; f(d, n, R, (i, v) => { d[((i % n) + n) % n] += v; }); let m = 0; for (let i = 0; i < n; i++) m += d[i] * d[i]; const k = .16 / Math.sqrt(m / n || 1); for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] * k * 1.1); return d; };
+const NAW = {
+  // kamienie i piach o blachę podwozia: krótkie, dźwięczne stuknięcia, co jakiś czas większy kamień w podłogę
+  blacha: sr => petlaZ(sr, 4, (d, n, R, add) => {
+    for (let k = 0; k < 3600; k++) { const s = R() * n | 0, a = .1 * R() * R(), w = sr * (.0006 + R() * .0016); for (let i = 0; i < w * 4; i++) add(s + i, (R() * 2 - 1) * a * Math.exp(-i / w)); }
+    for (let k = 0; k < 230; k++) { const s = R() * n | 0, a = .12 + .88 * R() ** 3, f = 1300 + 2900 * R(), w = sr * (.006 + .016 * R()); for (const [m, g] of [[1, 1], [1.53, .6], [2.37, .35]]) { const q = 6.2832 * f * m / sr; for (let i = 0; i < w * 5; i++) add(s + i, Math.sin(i * q) * a * g * Math.exp(-i / w * m)); } for (let i = 0; i < sr * .002; i++) add(s + i, (R() * 2 - 1) * a * (1 - i / sr / .002)); }
+    for (let k = 0; k < 15; k++) { const s = R() * n | 0, a = 1.1 + R() * .9, f = 340 + 380 * R(), w = sr * (.025 + .03 * R()); for (const [m, g] of [[1, 1], [1.41, .7], [2.76, .5], [4.1, .3]]) { const q = 6.2832 * f * m / sr; for (let i = 0; i < w * 5; i++) add(s + i, Math.sin(i * q) * a * g * Math.exp(-i / w * Math.sqrt(m))); } } }),
+  // zgrzyt kamyków miażdżonych pod oponą: gęste, suche trzaski, zbite w grudy
+  zgrzyt: sr => petlaZ(sr, 3, (d, n, R, add) => {
+    for (let g = 0; g < 150; g++) { const s0 = R() * n, dl = sr * (.02 + .05 * R()), A = .3 + .7 * R(); for (let k = 0; k < 16; k++) { const s = s0 + R() * dl | 0, a = A * R() ** 2, w = sr * (.0012 + .004 * R()), q = 6.2832 * (650 + 1900 * R()) / sr; let y = 0, z = 0; const r = Math.exp(-q * .22); for (let i = 0; i < w * 5; i++) { const x = (R() * 2 - 1) * Math.exp(-i / w), o = x + 2 * r * Math.cos(q) * y - r * r * z; z = y; y = o; add(s + i, o * a * .4); } } } }),
+  // błoto mlaska: opona zasysa i puszcza; pasmo jedzie w górę, na końcu pyknięcie
+  mlask: sr => petlaZ(sr, 3, (d, n, R, add) => {
+    for (let k = 0; k < 30; k++) { const s = (k + R() * .8) / 30 * n | 0, L = sr * (.05 + .07 * R()) | 0, a = .5 + .5 * R(), f0 = 260 + 160 * R(), f1 = 850 + 700 * R(); let y = 0, z = 0; for (let i = 0; i < L; i++) { const u = i / L, q = 6.2832 * (f0 + (f1 - f0) * u * u) / sr, r = Math.exp(-q * .11), o = (R() * 2 - 1) + 2 * r * Math.cos(q) * y - r * r * z; z = y; y = o; add(s + i, o * a * .16 * Math.sin(3.1416 * Math.pow(u, 1.8))); } const w = sr * .011, q = 6.2832 * (420 + 300 * R()) / sr; for (let i = 0; i < w * 5; i++) add(s + L + i, Math.sin(i * q * (1 + i / w * .12)) * a * .9 * Math.exp(-i / w)); } }),
+  // woda spod kół: nierówny strumień i krople
+  chlust: sr => petlaZ(sr, 3, (d, n, R, add) => {
+    for (let k = 0; k < 42; k++) { const s = R() * n | 0, L = sr * (.08 + .2 * R()) | 0, a = .15 + .5 * R() * R(); let l = 0, l2 = 0; for (let i = 0; i < L; i++) { const u = i / L, x = R() * 2 - 1; l += (x - l) * .5; l2 += (x - l2) * .06; add(s + i, (l - l2) * a * Math.min(1, u * 9) * (1 - u) ** 1.6); } }
+    for (let k = 0; k < 420; k++) { const s = R() * n | 0, a = .28 * R() * R(), f = 900 + 2400 * R(), w = sr * (.003 + .007 * R()), q = 6.2832 * f / sr; for (let i = 0; i < w * 5; i++) add(s + i, Math.sin(i * q * (1 + i / w * .05)) * a * Math.exp(-i / w)); } }),
+  // pisk opon: dwa drgające tony z harmonicznymi i odrobiną tarcia
+  pisk: sr => petlaZ(sr, 3, (d, n, R, add) => {
+    for (const [cyk, g, z] of [[2340, 1, 5], [2487, .7, 7], [3510, .25, 11]]) { const p1 = R() * 6.28, p2 = R() * 6.28; for (let i = 0; i < n; i++) { const t = 6.2832 * i / n, f = cyk * t + 2.6 * Math.sin(z * t + p1) + .55 * Math.sin(31 * t + p2) + .3 * Math.sin(83 * t); d[i] += g * (1 + .28 * Math.sin(19 * t + p1) + .18 * Math.sin(47 * t + p2)) * (Math.sin(f) + .55 * Math.sin(2 * f) + .34 * Math.sin(3 * f) + .16 * Math.sin(4 * f)); } }
+    let l = 0; for (let i = 0; i < n; i++) { l += (R() * 2 - 1 - l) * .3; d[i] += l * .5; } }),
+};
 function noiseBuf(f) { const n = AC.sampleRate * 2, d = new Float32Array(n); f(d, n); return buf(d); }
 
 function build() {
@@ -39,7 +62,8 @@ function build() {
   const eOut = gain(.9, sfx); eOut.connect(wet); const hp = filt('highpass', 85, .7, eOut), e1 = filt('peaking', 190, .7, hp), e2 = filt('peaking', 720, .6, e1), eq = filt('peaking', 1900, .7, e2); e1.gain.value = -7; e2.gain.value = 6; eq.gain.value = 8; /* głośnik telefonu nie gra basu, warkot musi siedzieć w środku pasma */ const lp = filt('lowpass', 6000, .6, eq), eIn = gain(1, lp);
   const nz = (b, t, f, q) => { const g = gain(0, sfx), fl = filt(t, f, q, g); loop(b, fl); return [fl, g]; };
   const osc = (t, f, fl) => { const g = gain(0, sfx), o = AC.createOscillator(); o.type = t; o.frequency.value = f; o.connect(fl ? filt('lowpass', fl, .7, g) : g); o.start(); return [o, g]; };
-  B = { out, ui, sfx, mus, voc, wet, eIn, lp, eOut, white, road: nz(stones, 'bandpass', 700, .4), spray: nz(stones, 'highpass', 1500, .4), skid: nz(white, 'bandpass', 1500, 5), slip: nz(white, 'bandpass', 900, .8), wind: nz(white, 'lowpass', 420, .3), rain: nz(white, 'highpass', 2600, .4), hiss: nz(white, 'bandpass', 5200, 2.5), whine: osc('sawtooth', 300, 2600), turbo: osc('sine', 5000) };
+  const pn = (n, t, f, q) => { const g = gain(0, sfx), a = [{ playbackRate: { setTargetAtTime() {} } }, g]; setTimeout(() => { a[0] = loop(buf(NAW[n](AC.sampleRate)), filt(t, f, q, g)); }, 500 + 180 * pn.i++); return a; }; pn.i = 0; // liczone po kolei, żeby start gry się nie zaciął
+  B = { blacha: pn('blacha', 'highpass', 260, .5), zgrzyt: pn('zgrzyt', 'highpass', 240, .5), mlask: pn('mlask', 'highpass', 160, .5), chlust: pn('chlust', 'highpass', 300, .5), pisk: pn('pisk', 'lowpass', 3800, .6), pis: 0, out, ui, sfx, mus, voc, wet, eIn, lp, eOut, white, road: nz(stones, 'bandpass', 700, .4), spray: nz(stones, 'highpass', 1500, .4), skid: nz(white, 'bandpass', 1500, 5), slip: nz(white, 'bandpass', 900, .8), wind: nz(white, 'lowpass', 420, .3), rain: nz(white, 'highpass', 2600, .4), hiss: nz(white, 'bandpass', 5200, 2.5), whine: osc('sawtooth', 300, 2600), turbo: osc('sine', 5000) };
 }
 async function fetchBuf(n) { const r = await fetch('audio/' + n + '.mp3'); if (!r.ok) throw Error(n); const a = await r.arrayBuffer(); return new Promise((ok, no) => { const p = AC.decodeAudioData(a, ok, no); if (p && p.catch) p.catch(no); }); }
 // iPhone: zwykły element audio przełącza stronę w tryb odtwarzania, więc przełącznik wyciszenia nie zabiera dźwięku
@@ -87,9 +111,18 @@ function update(s) {
   if (e.turbo) { const want = gas * smooth(.3, .75, n); E.boost += (want - E.boost) * Math.min(1, dt * (want > E.boost ? 2.6 : 6)); set(B.turbo[0].frequency, 3200 + E.boost * 4300); set(B.turbo[1].gain, E.boost * E.boost * .022); set(B.hiss[1].gain, E.boost * .035); if (E.gas > .5 && gas < .25 && E.boost > .45) { const q = E.boost; for (let k = 0; k < 6; k++) setTimeout(() => burst(.2 * q * (1 - k * .13), 'bandpass', 2700 - k * 260, 1.6, .055), k * 36); } }
   if (e.rally && gas < .15 && n > .42 && Math.random() < dt * 9) pop(); E.gas = gas;
   set(B.whine[0].frequency, 120 + v * 31); set(B.whine[1].gain, e.rally ? Math.min(.05, v * .0016) * (.35 + ld * .65) : 0);
-  const ks = Sim.KIN[c.surf], hard = ks === 1, snow = ks > 2 && ks < 6, wetS = ks > 5; set(B.road[0].frequency, 380 + v * 22); set(B.road[1].gain, on * Math.min(1, v / 36) * (hard ? .16 : snow ? .34 : .85)); set(B.spray[1].gain, on * Math.min(1, v / 40 + (c.slide || 0) * .7) * (hard ? 0 : wetS ? .5 : snow ? .16 : .42) * (v > 3 ? 1 : 0));
+  const ks = Sim.KIN[c.surf], hard = ks === 1, snow = ks > 2 && ks < 6, wetS = ks > 5; set(B.road[0].frequency, 380 + v * 22); set(B.road[1].gain, on * Math.min(1, v / 36) * (hard ? .16 : snow ? .34 : wetS ? .3 : ks === 0 ? .32 : .6)); set(B.spray[1].gain, on * Math.min(1, v / 40 + (c.slide || 0) * .7) * (hard ? 0 : wetS ? .14 : snow ? .16 : ks === 0 ? .1 : .3) * (v > 3 ? 1 : 0));
+  { // nawierzchnia: szuter dzwoni o blachę i chrzęści pod oponą, błoto mlaska i chlapie, asfalt piszczy
+    const zr = ks === 0 ? 1 : ks === 2 ? .22 : 0, mk = Math.max(Sim.env.wet, s.rain), kr = Math.min(1, v / 26), sl2 = clamp((c.slide || 0) + (c.spin || 0) * .5, 0, 1.2);
+    set(B.blacha[0].playbackRate, .72 + kr * .5); set(B.blacha[1].gain, on * zr * (.05 * smooth(1, 5, v) + .5 * kr * kr + .45 * sl2 * smooth(1, 8, v) + .25 * clamp(c.spin || 0, 0, 1)), .06);
+    set(B.zgrzyt[0].playbackRate, .6 + kr * .75); set(B.zgrzyt[1].gain, on * zr * (.55 * smooth(.3, 5, v) * (1 - .35 * kr) + .4 * sl2 * smooth(1, 8, v)), .06);
+    const bl = ks === 6 ? 1 : ks === 7 ? .3 : ks === 0 || ks === 2 ? .35 * smooth(.45, .9, mk) : 0, wo = ks === 7 ? 1.3 : ks === 6 ? .8 : (ks === 1 ? .5 : .5) * smooth(.4, .9, mk);
+    set(B.mlask[0].playbackRate, .62 + kr * .7); set(B.mlask[1].gain, on * bl * (.62 * smooth(.5, 5, v) + .4 * sl2 * smooth(1, 6, v)), .06);
+    set(B.chlust[0].playbackRate, .8 + kr * .45); set(B.chlust[1].gain, on * wo * (.62 * smooth(3, 22, v) + .3 * sl2 * smooth(2, 8, v)), .06);
+    const bocz = Math.abs(c.ay || 0) / 9.8, pi = hard ? on * smooth(4, 9, v) * clamp(.8 * smooth(.5, .95, bocz) + .9 * smooth(.09, .32, Math.abs(c.beta || 0)) + .8 * smooth(.15, .7, c.spin || 0), 0, 1) * (1 - .8 * smooth(.3, .75, mk)) : 0; B.pis += (pi - B.pis) * Math.min(1, dt * (pi > B.pis ? 11 : 7));
+    set(B.pisk[0].playbackRate, .86 + B.pis * .2 + Math.min(.12, v * .003), .04); set(B.pisk[1].gain, B.pis * .5, .03); }
   if (c.tarka && !(t < B.tarT)) { B.tarT = t + clamp(.8 / Math.max(6, v), .022, .1); const m = .7 + c.tarka * .5; burst(m * .8, 'lowpass', 260 + v * 6, 1.4, .05); burst(m * 3.2, 'bandpass', 760 + v * 7, 1.8, .032); thump(m, 175 + v * 1.4, .045); } // środek pasma, bo głośnik telefonu nie gra basu
-  const sl = on * clamp((c.slide || 0) + (c.spin || 0) * .3, 0, 1) * (v > 3 || c.spin > .3 ? 1 : 0); set(B.skid[0].frequency, 1150 + v * 14); set(B.skid[1].gain, hard && s.rain < .4 ? sl * .75 : 0); set(B.slip[1].gain, sl * (hard ? .12 : .6)); set(B.wind[1].gain, Math.min(.55, v * v / 2600)); set(B.rain[1].gain, s.rain * .15 * (s.zone === 'tunel' ? .1 : 1)); set(B.wet.gain, s.zone === 'tunel' ? .75 : s.zone === 'miasto' ? .16 : .03, .15);
+  const sl = on * clamp((c.slide || 0) + (c.spin || 0) * .3, 0, 1) * (v > 3 || c.spin > .3 ? 1 : 0); set(B.skid[0].frequency, 1150 + v * 14); set(B.skid[1].gain, hard && s.rain < .4 ? sl * .3 : 0); set(B.slip[1].gain, sl * (hard ? .12 : .6)); set(B.wind[1].gain, Math.min(.55, v * v / 2600)); set(B.rain[1].gain, s.rain * .15 * (s.zone === 'tunel' ? .1 : 1)); set(B.wet.gain, s.zone === 'tunel' ? .75 : s.zone === 'miasto' ? .16 : .03, .15);
 }
 function pop() { const v = .35 + Math.random() * .5; burst(v * .7, 'bandpass', 900 + Math.random() * 1200, .7, .07, B.eIn); thump(v * .55, 170 + Math.random() * 90, .09); }
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) { AC.suspend().catch(() => {}); if (keep) keep.pause(); } else { AC.resume().catch(() => {}); if (keep) keep.play().catch(() => {}); } });
