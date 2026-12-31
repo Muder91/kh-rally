@@ -254,7 +254,7 @@ function axle(u0, vx, vy, L, B, C, Fd, Fb, dt, ex) { // ex: zapas asysty przy ha
   for (let i = 0; i < 18; i++) { const u = (lo + hi) / 2, g = K * (u - u0) - Fd + (u > 0 ? Fb : -Fb) + F(u) * (u - vx) / den; if (g > 0) hi = u; else lo = u; }
   const u = Math.abs(lo + hi) < .01 ? 0 : (lo + hi) / 2, f = F(u); AX[0] = u; AX[1] = f * (u - vx) / den; AX[2] = f * sy;
 }
-const makeCfg = o => { const C = Object.assign({}, BASE, o); C.Iz = C.m * 1.72 * (o.bezw || 1); C.rest = .2 + G0 * C.m / (4 * C.k); C.Ip = C.m * 1.36; C.Ir = C.m * .5; C.arb = o.arb || 230; C.z0 = o.z0 || .23; C.gears = GR.map(g => g * C.vmax); return C; };
+const makeCfg = o => { const C = Object.assign({}, BASE, o); C.Iz = C.m * 1.72 * (o.bezw || 1); C.rest = .2 + (o.lift || 0) + G0 * C.m / (4 * C.k); C.Ip = C.m * 1.36; C.Ir = C.m * .5; C.arb = o.arb || 230; C.z0 = o.z0 || .23; C.gears = GR.map(g => g * C.vmax); return C; };
 // Ciążenie w pionie mocniejsze niż ziemskie: krótsze loty, szybsze zawieszenie, twardsze lądowania.
 // Opony dostają nacisk przeliczony z powrotem na 9,81, więc przyczepność i czasy się nie zmieniają.
 const GV = 17.5, GK = GV / G0, GC = Math.sqrt(GK) * 1.12;
@@ -327,7 +327,8 @@ class Car {
     const cap = (a, b, ks) => { let L = 0; for (const i of [a, b]) { const w = W[i], q = w.surf; L += SURF[q].mu * ty.mu[q] * (1 - ty.wet[q] * env.wet) * (1 + (q === 1 ? -1 : 1) * C.looseSusp) * w.N * clamp(1 - ks * (w.N / N0 - 1), .62, 1.12) * (1 - .3 * dm.susp[i]) * (dm.tyre[i] ? .55 : 1); } return L * C.grip * (inp.przy || 1) * (1 + (C.aero || 0) * Math.min(1.6, (sp / 30) ** 2)); };
     // charakter napędu: po odjęciu gazu w łuku przód-napęd zacieśnia tyłem, 4x4 przy hamowaniu wyjeżdża przodem, tył-napęd rządzi się gazem (niżej)
     const puszcz = smooth(.3, 0, inp.gas) * smooth(6, 14, sp) * Math.abs(inp.steer);
-    const Lf = (C.rear > 0 && C.rear < 1 ? 1 - .05 * inp.brake : 1) * cap(0, 1, .07) * (1.05 + .08 * A) * (1 + C.balF) * (1 + (C.str || 0) * .002), swing = this.ays * this.ay < 0 ? Math.min(1, Math.abs(this.ays - this.ay) / 9) : 0, Lr = cap(2, 3, .13) * (1 - (.34 + .16 * (1 - KO)) * (1 - .5 * E) * swing) * (1 + .12 * A + .05 * E) * (1 - C.balF) * (1 - puszcz * (C.rear === 0 ? .17 : C.rear === 1 ? .07 : .04) * (1 - .7 * E)) * (1 - (1 - KO) * (.13 * puszcz + .2 * Math.min(1, inp.brake * 2) * Math.abs(inp.steer))), GEARS = C.gears;
+    const Lf = (C.rear > 0 && C.rear < 1 ? 1 - .05 * inp.brake : 1) * cap(0, 1, .07) * (1.05 + .08 * A) * (1 + C.balF) * (1 + (C.str || 0) * .002), swing = this.ays * this.ay < 0 ? Math.min(1, Math.abs(this.ays - this.ay) / 9) : 0, Lr = cap(2, 3, .13) * (1 - (.34 + .16 * (1 - KO)) * (1 - .5 * E) * swing) * (1 + .12 * A + .05 * E) * (1 - C.balF) * (1 - puszcz * (C.rear === 0 ? .17 : C.rear === 1 ? .07 : .04) * (1 - .7 * E)) * (1 - (1 - KO) * (.1 * puszcz + .05 * Math.min(1, inp.brake * 2) * Math.abs(inp.steer))) * (1 - (1 - KO) * .12 * inp.gas * smooth(.1, .32, Math.abs(beta)) * smooth(.95, .6, Math.abs(beta)) * smooth(5, 10, sp)), GEARS = C.gears;
+    // Im mniej kontruje gra (KO), tym słabiej sama gałka obraca auto, a tym mocniej robią to przerzucenie masy, odjęcie gazu, hamulec i gaz w poślizgu.
     // napęd
     let gas = inp.gas, brk = inp.brake, dir = 1;
     if (vf < 1.5 && sp < 4 && brk > .1 && gas < .1) { dir = -1; gas = brk * .6; brk = 0; } else if (vf < -.5 && gas > .1 && Math.abs(vl) < 3) { brk = gas; gas = 0; }
@@ -368,7 +369,8 @@ class Car {
       // tłumienie bujania rufą: obrót auta ma nadążać za tym, jak naprawdę skręca tor jazdy
       if (vf > 3) { // obrót, którego chce kierowca: gałka razy przyczepność przodu. Auto wchodzi w zakręt od razu, a nie dopiero, gdy opony się ułożą
         const tor = Y / C.m / Math.max(sp, 6), chce = inp.steer * Lf / C.m * 2 * .92 / Math.max(sp, 6), u = (hand ? 1 : .5) * (inp.steer * beta > 0 ? 0 : 1) * smooth(.45, .15, bok); M -= C.Iz * (this.w - clamp(tor + (chce - tor) * u, -1.6, 1.6)) * (4 + 1 * A) * lerp(.4, 1, KO) * smooth(4, 13, sp) * Math.max(1 - .85 * Math.min(1, this.dr), dz * .75) * (1 - .45 * kick * into); }
-      if (vf > 4) M -= C.Iz * clamp(this.bc - beta, -.5, .5) * lerp((this.bc - beta) * this.bc > 0 ? .55 : .04, 1, KO) * (30 - 14 * E0 + 16 * dz) * (k0 === 1 ? 1 - E0 * (1 - Math.max(.6 * mok, dz)) : 1) * smooth(6 - 3 * dz, 13 - 5 * dz, sp) * Math.max(1 - Math.min(1, this.dr), dz);
+      // sama gałka na Pro obraca auto z siłą 45%, ale kontra, którą robi kierowca, działa w pełni
+      if (vf > 4) M -= C.Iz * clamp(this.bc - beta, -.5, .5) * (this.bc * beta < 0 && bok > .06 ? lerp(C.rear === 1 ? 1 : .75, 1, KO) : (.45 + .55 * smooth(.2, .85, KO)) * lerp((this.bc - beta) * this.bc > 0 ? .55 : .2, 1, KO)) * (30 - 14 * E0 + 16 * dz) * (k0 === 1 ? 1 - E0 * (1 - Math.max(.6 * mok, dz)) : 1) * smooth(6 - 3 * dz, 13 - 5 * dz, sp) * Math.max(1 - Math.min(1, this.dr), dz);
       const rr = SURF[W[2].surf].rr * (T.open ? W[2].surf === 6 ? 3.4 : W[2].surf === 11 ? 1.9 : W[2].surf === 7 ? 1.2 : 1 : 1); X -= clamp(vf * 400, -rr, rr);
       for (let i = 0; i < 4; i++) if (dm.tyre[i] || dm.susp[i] > .3) { const q = clamp(vf * 200, -1, 1) * (dm.tyre[i] ? 700 : 0) + clamp(vf * 200, -1, 1) * dm.susp[i] * 260; X -= q; M += (i % 2 ? -C.tw : C.tw) * q; }
     } else M -= this.w * 900;
