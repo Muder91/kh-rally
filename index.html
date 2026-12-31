@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>KH Rally 2002</title>
 <meta name="claude:search" content="Gra rajdowa 3D: mistrzostwa 14 rajdów od Monte Carlo po Japonię, pojedynczy wyścig, pojedynczy rajd i kariera z licencjami, garażem i tuningiem. Lód, śnieg, błoto, brody, tunele, nocne miasto i zmienna pogoda. Sterowanie padem, dotykiem lub klawiaturą.">
-<link rel="stylesheet" href="fonty.css?v=2612310202">
+<link rel="stylesheet" href="fonty.css?v=2612310832">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="ikony/ikona-192.png"><link rel="apple-touch-icon" href="ikony/ikona-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KH Rally"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#f6f8f7">
 <style>
@@ -183,19 +183,19 @@ input[type=range]{width:100%;accent-color:var(--tx);height:44px;margin:0}input[t
 <button id="tap" hidden><b>KH Rally 2002</b><span>Dotknij, żeby zacząć</span></button>
 </div>
 
-<script>window.WERSJA = '31 grudnia, 02:02'</script>
-<script src="teren.js?v=2612310202"></script>
-<script src="sim.js?v=2612310202"></script>
-<script src="data.js?v=2612310202"></script>
-<script src="trasy.js?v=2612310202"></script>
+<script>window.WERSJA = '31 grudnia, 08:32'</script>
+<script src="teren.js?v=2612310832"></script>
+<script src="sim.js?v=2612310832"></script>
+<script src="data.js?v=2612310832"></script>
+<script src="trasy.js?v=2612310832"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-<script src="livery.js?v=2612310202"></script>
-<script src="szkody.js?v=2612310202"></script><script src="uprosc.js?v=2612310202"></script>
-<script src="cars3d.js?v=2612310202"></script><script src="terenowka.js?v=2612310202"></script>
-<script src="structures.js?v=2612310202"></script>
-<script src="scene.js?v=2612310202"></script>
-<script src="sound.js?v=2612310202"></script>
-<script src="game.js?v=2612310202"></script>
-<script src="career.js?v=2612310202"></script>
+<script src="livery.js?v=2612310832"></script>
+<script src="szkody.js?v=2612310832"></script><script src="uprosc.js?v=2612310832"></script>
+<script src="cars3d.js?v=2612310832"></script><script src="terenowka.js?v=2612310832"></script>
+<script src="structures.js?v=2612310832"></script>
+<script src="scene.js?v=2612310832"></script>
+<script src="sound.js?v=2612310832"></script>
+<script src="game.js?v=2612310832"></script>
+<script src="career.js?v=2612310832"></script>
 <script>if ('serviceWorker' in navigator && !window.claude && isSecureContext) { const mial = !!navigator.serviceWorker.controller; let raz = 0; navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (mial && !raz++) fetch('./?n=' + Date.now(), { cache: 'no-store' }).then(r => r.ok && r.text()).then(t => { if (t && !t.includes(`WERSJA = '${window.WERSJA}'`) && window.__career && __career.ekran === 'home' && Game.mode === 'menu') location.reload(); }).catch(() => {}); }); }</script>
 </body></html>

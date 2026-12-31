@@ -369,8 +369,8 @@ class Car {
       // tłumienie bujania rufą: obrót auta ma nadążać za tym, jak naprawdę skręca tor jazdy
       if (vf > 3) { // obrót, którego chce kierowca: gałka razy przyczepność przodu. Auto wchodzi w zakręt od razu, a nie dopiero, gdy opony się ułożą
         const tor = Y / C.m / Math.max(sp, 6), chce = inp.steer * Lf / C.m * 2 * .92 / Math.max(sp, 6), u = (hand ? 1 : .5) * (inp.steer * beta > 0 ? 0 : 1) * smooth(.45, .15, bok); M -= C.Iz * (this.w - clamp(tor + (chce - tor) * u, -1.6, 1.6)) * (4 + 1 * A) * lerp(.4, 1, KO) * smooth(4, 13, sp) * Math.max(1 - .85 * Math.min(1, this.dr), dz * .75) * (1 - .45 * kick * into); }
-      // sama gałka na Pro obraca auto z siłą 45%, ale kontra, którą robi kierowca, działa w pełni
-      if (vf > 4) M -= C.Iz * clamp(this.bc - beta, -.5, .5) * (this.bc * beta < 0 && bok > .06 ? lerp(C.rear === 1 ? 1 : .75, 1, KO) : (.45 + .55 * smooth(.2, .85, KO)) * lerp((this.bc - beta) * this.bc > 0 ? .55 : .2, 1, KO)) * (30 - 14 * E0 + 16 * dz) * (k0 === 1 ? 1 - E0 * (1 - Math.max(.6 * mok, dz)) : 1) * smooth(6 - 3 * dz, 13 - 5 * dz, sp) * Math.max(1 - Math.min(1, this.dr), dz);
+      // sama gałka na Pro obraca auto z siłą 45%, a kontra kierowcy tym mocniej, im dalej wychyli gałkę (lekka trzyma poślizg, pełna go gasi)
+      if (vf > 4) M -= C.Iz * clamp(this.bc - beta, -.5, .5) * (this.bc * beta < 0 && bok > .06 ? lerp(Math.max(C.rear === 1 ? .85 : .15, Math.min(1, Math.abs(inp.steer) * 1.3 - .15)), 1, KO) : (.45 + .55 * smooth(.2, .85, KO)) * lerp((this.bc - beta) * this.bc > 0 ? .55 : .2, 1, KO)) * (30 - 14 * E0 + 16 * dz) * (k0 === 1 ? 1 - E0 * (1 - Math.max(.6 * mok, dz)) : 1) * smooth(6 - 3 * dz, 13 - 5 * dz, sp) * Math.max(1 - Math.min(1, this.dr), dz);
       const rr = SURF[W[2].surf].rr * (T.open ? W[2].surf === 6 ? 3.4 : W[2].surf === 11 ? 1.9 : W[2].surf === 7 ? 1.2 : 1 : 1); X -= clamp(vf * 400, -rr, rr);
       for (let i = 0; i < 4; i++) if (dm.tyre[i] || dm.susp[i] > .3) { const q = clamp(vf * 200, -1, 1) * (dm.tyre[i] ? 700 : 0) + clamp(vf * 200, -1, 1) * dm.susp[i] * 260; X -= q; M += (i % 2 ? -C.tw : C.tw) * q; }
     } else M -= this.w * 900;
@@ -380,7 +380,7 @@ class Car {
     const sl = (W[0].g + W[1].g - W[2].g - W[3].g) / (2 * (C.a + C.b)), sr = (W[0].g + W[2].g - W[1].g - W[3].g) / (4 * C.tw), gr = Math.min(1, F / (C.m * GV));
     let ax = X / C.m - g * sl * gr * .85, ay = Y / C.m - g * clamp(sr, -.5, .5) * gr * .6;
     if (sp < .4 && gas < .05) { ax = -vf * 8; ay = -vl * 8; }
-    this.ax += (ax - this.ax) * .1; this.ay += (ay - this.ay) * .1; this.ays += (this.ay - this.ays) * Math.min(1, dt / .4);
+    { const f = 1 - Math.pow(.9, dt * 120); this.ax += (ax - this.ax) * f; this.ay += (ay - this.ay) * f; } this.ays += (this.ay - this.ays) * Math.min(1, dt / .4);
     this.vx += (ax * sn + ay * cs) * dt; this.vz += (ax * cs - ay * sn) * dt; this.w += M / C.Iz * dt;
     if (sp < 1) this.w *= .96;
     this.x += this.vx * dt; this.z += this.vz * dt; this.th += this.w * dt;
