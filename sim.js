@@ -301,7 +301,7 @@ class Car {
     const C = this.C, ty = TYRES[C.tyre], g = 9.81, sn = Math.sin(this.th), cs = Math.cos(this.th), A = Math.max(inp.assist || 0, .25); // zero pomocy = samo naturalne prostowanie się kół i masy
     let vf = this.vx * sn + this.vz * cs, vl = this.vx * cs - this.vz * sn; const sp = Math.hypot(vf, vl);
     // skręt: mniejszy przy prędkości + automatyczna kontra. Kontra puszcza, gdy kierowca sam wprowadza auto w poślizg
-    const dm = this.dm, beta = sp > 4 && vf > 0 ? Math.atan2(vl, vf) : 0, hand = !!inp.hand, E0 = Math.max(inp.esp || 0, .14); this.dr = hand ? 1.3 : Math.max(0, (this.dr || 0) - dt); const E = hand ? 0 : E0 * (1 - .6 * Math.min(1, this.dr)), kat = Math.max(.52 - .36 * E0, Math.abs(this.bc || 0) + .09); this.odp = inp.odp || 1; // kat: ile rad poślizgu wolno, zanim komputer zacznie prostować; po ręcznym chwilę odpuszcza
+    const KO = inp.kontra === undefined ? 1 : inp.kontra, dm = this.dm, beta = sp > 4 && vf > 0 ? Math.atan2(vl, vf) : 0, hand = !!inp.hand, E0 = Math.max(inp.esp || 0, .14 * KO); this.dr = hand ? 1.3 : Math.max(0, (this.dr || 0) - dt); const E = hand ? 0 : E0 * (1 - .6 * Math.min(1, this.dr)), kat = Math.max(.52 - .36 * E0, Math.abs(this.bc || 0) + .09); this.odp = inp.odp || 1; // kat: ile rad poślizgu wolno, zanim komputer zacznie prostować; po ręcznym chwilę odpuszcza
     // Bok sterowany gałką: na luźnej nawierzchni skręt ustawia auto kątem do toru jazdy, gaz ten kąt trzyma, hamulec i odjęcie gazu go pogłębiają.
     // bc to kąt, do którego auto dąży; narasta i gaśnie z opóźnieniem, bo masa musi się obrócić.
     // po zaciągnięciu ręcznego (dz) auto zostaje w poślizgu, dopóki trzymasz skręt i gaz. Mokry asfalt puszcza prawie jak szuter.
@@ -317,7 +317,9 @@ class Car {
     // Dzięki temu pełny skręt przy 100 km/h daje pełną przyczepność, a nie pięć razy za duży obrót, który potem trzeba gasić.
     const sf0 = SURF[this.wheel[0].surf], zw = lerp(.88, 1, A) * (hand ? .8 : 1) * smooth(1.5, 5, sp), al = vf > 0 ? Math.atan2(vl + C.a * this.w, Math.max(vf, 3)) : 0;
     // wychylenie gałki jest proporcjonalne do siły bocznej, nie do kąta kół
-    const ga = Math.abs(inp.steer), kt = lerp(ga * .5, Math.tan(Math.asin(ga * .99) / sf0.C) / sf0.B * (1.14 - .2 * smooth(18, 38, sp)), smooth(2, 11, sp)), tgt = clamp(Math.sign(inp.steer) * kt + al * zw + dm.steer * .07, -.62, .62);
+    // KO: ile kontry robi gra. Mały kąt koła zawsze zbierają same (zwykły zakręt), ale w poślizgu koła stoją tak, jak trzyma je kierowca.
+    const aL = lerp(.07, 1.2, KO * KO), alk = aL * Math.tanh(al / aL);
+    const ga = Math.abs(inp.steer), kt = lerp(ga * .5, Math.tan(Math.asin(ga * .99) / sf0.C) / sf0.B * (1.14 - .2 * smooth(18, 38, sp)), smooth(2, 11, sp)), tgt = clamp(Math.sign(inp.steer) * kt + alk * zw + dm.steer * .07, -.62, .62);
     const stq = (beta * (tgt - this.steer) > 0 ? 4.2 : 3.2) * (1 + (C.str || 0) * .05) * dt; this.steer += clamp(tgt - this.steer, -stq, stq); const de = this.steer;
     const [F, Mp, Mr] = this.wheels(dt, false), W = this.wheel; for (const w of W) w.N /= GK;
     const mix = (a, b, k) => (SURF[W[a].surf][k] * W[a].N + SURF[W[b].surf][k] * W[b].N) / Math.max(1, W[a].N + W[b].N), N0 = C.m * g / 4;
@@ -325,7 +327,7 @@ class Car {
     const cap = (a, b, ks) => { let L = 0; for (const i of [a, b]) { const w = W[i], q = w.surf; L += SURF[q].mu * ty.mu[q] * (1 - ty.wet[q] * env.wet) * (1 + (q === 1 ? -1 : 1) * C.looseSusp) * w.N * clamp(1 - ks * (w.N / N0 - 1), .62, 1.12) * (1 - .3 * dm.susp[i]) * (dm.tyre[i] ? .55 : 1); } return L * C.grip * (inp.przy || 1) * (1 + (C.aero || 0) * Math.min(1.6, (sp / 30) ** 2)); };
     // charakter napędu: po odjęciu gazu w łuku przód-napęd zacieśnia tyłem, 4x4 przy hamowaniu wyjeżdża przodem, tył-napęd rządzi się gazem (niżej)
     const puszcz = smooth(.3, 0, inp.gas) * smooth(6, 14, sp) * Math.abs(inp.steer);
-    const Lf = (C.rear > 0 && C.rear < 1 ? 1 - .05 * inp.brake : 1) * cap(0, 1, .07) * (1.05 + .08 * A) * (1 + C.balF) * (1 + (C.str || 0) * .002), swing = this.ays * this.ay < 0 ? Math.min(1, Math.abs(this.ays - this.ay) / 9) : 0, Lr = cap(2, 3, .13) * (1 - .34 * (1 - .5 * E) * swing) * (1 + .12 * A + .05 * E) * (1 - C.balF) * (1 - puszcz * (C.rear === 0 ? .17 : C.rear === 1 ? .07 : .04) * (1 - .7 * E)), GEARS = C.gears;
+    const Lf = (C.rear > 0 && C.rear < 1 ? 1 - .05 * inp.brake : 1) * cap(0, 1, .07) * (1.05 + .08 * A) * (1 + C.balF) * (1 + (C.str || 0) * .002), swing = this.ays * this.ay < 0 ? Math.min(1, Math.abs(this.ays - this.ay) / 9) : 0, Lr = cap(2, 3, .13) * (1 - (.34 + .16 * (1 - KO)) * (1 - .5 * E) * swing) * (1 + .12 * A + .05 * E) * (1 - C.balF) * (1 - puszcz * (C.rear === 0 ? .17 : C.rear === 1 ? .07 : .04) * (1 - .7 * E)) * (1 - (1 - KO) * (.13 * puszcz + .2 * Math.min(1, inp.brake * 2) * Math.abs(inp.steer))), GEARS = C.gears;
     // napęd
     let gas = inp.gas, brk = inp.brake, dir = 1;
     if (vf < 1.5 && sp < 4 && brk > .1 && gas < .1) { dir = -1; gas = brk * .6; brk = 0; } else if (vf < -.5 && gas > .1 && Math.abs(vl) < 3) { brk = gas; gas = 0; }
@@ -360,13 +362,13 @@ class Car {
     let M = C.a * (Fxf * sd + Fyf * cd) - C.b * Fyr;
     if (this.on > 1) {
       // asysta: łapie dopiero duży kąt i mocniej bez gazu, więc drift na gazie trwa, a obrót o 180 stopni nie
-      const hold = hand ? 0 : smooth(.15, .4, brk) * smooth(5, 10, sp), ex = Math.abs(beta) - (hand ? .95 : lerp(.6 + .12 * gas, .34 - .2 * tar, hold)); if (ex > 0) M += Math.sign(beta) * ex * lerp(19000, 34000 + 42000 * tar, hold) * A;
+      const hold = hand ? 0 : smooth(.15, .4, brk) * smooth(5, 10, sp), ex = Math.abs(beta) - (hand ? .95 : lerp(.6 + .12 * gas, .34 - .2 * tar, hold)); if (ex > 0) M += Math.sign(beta) * ex * lerp(19000, 34000 + 42000 * tar, hold) * A * lerp(.3, 1, KO);
       if (E) { const x = Math.max(0, bok - kat); M += Math.sign(beta) * Math.min(x, .5) * 62000 * E * Math.min(1, sp / 8); const wz = clamp(vf, 0, 40) * Math.tan(clamp(de - beta * .4, -.5, .5)) / (C.a + C.b), nad = Math.abs(this.w) - Math.abs(wz) * 1.05 - .12; if (nad > 0) M -= Math.sign(this.w) * Math.min(nad, .8) * 9000 * E * smooth(kat * .5, kat * 1.1, bok); }
       M -= this.w * (380 + 900 * A * (hand ? .4 : 1)) * Math.min(1, sp / 10);
       // tłumienie bujania rufą: obrót auta ma nadążać za tym, jak naprawdę skręca tor jazdy
       if (vf > 3) { // obrót, którego chce kierowca: gałka razy przyczepność przodu. Auto wchodzi w zakręt od razu, a nie dopiero, gdy opony się ułożą
-        const tor = Y / C.m / Math.max(sp, 6), chce = inp.steer * Lf / C.m * 2 * .92 / Math.max(sp, 6), u = (hand ? 1 : .5) * (inp.steer * beta > 0 ? 0 : 1) * smooth(.45, .15, bok); M -= C.Iz * (this.w - clamp(tor + (chce - tor) * u, -1.6, 1.6)) * (4 + 1 * A) * smooth(4, 13, sp) * Math.max(1 - .85 * Math.min(1, this.dr), dz * .75) * (1 - .45 * kick * into); }
-      if (vf > 4) M -= C.Iz * clamp(this.bc - beta, -.5, .5) * (30 - 14 * E0 + 16 * dz) * (k0 === 1 ? 1 - E0 * (1 - Math.max(.6 * mok, dz)) : 1) * smooth(6 - 3 * dz, 13 - 5 * dz, sp) * Math.max(1 - Math.min(1, this.dr), dz);
+        const tor = Y / C.m / Math.max(sp, 6), chce = inp.steer * Lf / C.m * 2 * .92 / Math.max(sp, 6), u = (hand ? 1 : .5) * (inp.steer * beta > 0 ? 0 : 1) * smooth(.45, .15, bok); M -= C.Iz * (this.w - clamp(tor + (chce - tor) * u, -1.6, 1.6)) * (4 + 1 * A) * lerp(.4, 1, KO) * smooth(4, 13, sp) * Math.max(1 - .85 * Math.min(1, this.dr), dz * .75) * (1 - .45 * kick * into); }
+      if (vf > 4) M -= C.Iz * clamp(this.bc - beta, -.5, .5) * lerp((this.bc - beta) * this.bc > 0 ? .55 : .04, 1, KO) * (30 - 14 * E0 + 16 * dz) * (k0 === 1 ? 1 - E0 * (1 - Math.max(.6 * mok, dz)) : 1) * smooth(6 - 3 * dz, 13 - 5 * dz, sp) * Math.max(1 - Math.min(1, this.dr), dz);
       const rr = SURF[W[2].surf].rr * (T.open ? W[2].surf === 6 ? 3.4 : W[2].surf === 11 ? 1.9 : W[2].surf === 7 ? 1.2 : 1 : 1); X -= clamp(vf * 400, -rr, rr);
       for (let i = 0; i < 4; i++) if (dm.tyre[i] || dm.susp[i] > .3) { const q = clamp(vf * 200, -1, 1) * (dm.tyre[i] ? 700 : 0) + clamp(vf * 200, -1, 1) * dm.susp[i] * 260; X -= q; M += (i % 2 ? -C.tw : C.tw) * q; }
     } else M -= this.w * 900;

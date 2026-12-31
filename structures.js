@@ -455,5 +455,5 @@ function build(K) {
   for (const f of T.fords) K.chunk(K.fordMesh(f, th.water || '#4d5f58', th));
   return taken;
 }
-return { active: 1, build, time, setNight(n) { for (const [m, a, b] of night) m.emissiveIntensity = b + (a - b) * n; } };
+return { active: 1, build, time, zapomnij(f) { for (let i = night.length; i--;) if (f(night[i][0])) night.splice(i, 1); }, setNight(n) { for (const [m, a, b] of night) m.emissiveIntensity = b + (a - b) * n; } };
 })();

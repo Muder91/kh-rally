@@ -14,8 +14,8 @@ const save = () => store.set(KEY + 'opt', opt);
 function wczytajOpt(o) { const jak = opt.jak; Object.assign(opt, o); if (jak !== undefined) opt.jak = jak; if (opt.poz === 'trudny') opt.poz = 'semi'; if (POZ[opt.poz]) Object.assign(opt, POZ[opt.poz]); save(); vols(); W.setQuality(opt.gfx); resize(); }
 opt.gfx = opt.gfx ?? 1; opt.diff = opt.diff ?? 1; opt.mus = opt.mus ?? 55; opt.sfx = opt.sfx ?? 80; opt.voc = opt.voc ?? 90; opt.film = opt.film ?? true; delete opt.flipped; W.setQuality(opt.gfx);
 // poziomy trudności: asysta skrętu, stabilizacja toru, dohamowanie przed zakrętem (żaden poziom go nie włącza), prowadzenie w zakręt, ile uszkodzeń zostaje i tempo rywali
-const POZ = { latwy: { assist: 90, esp: 70, ham: 0, tor: 40, dmgm: 65, przy: 12, diff: 0 }, semi: { assist: 55, esp: 35, ham: 0, tor: 12, dmgm: 85, przy: 4, diff: 1 }, pro: { assist: 0, esp: 0, ham: 0, tor: 0, dmgm: 100, przy: 0, diff: 2 } };
-const poziom = k => { Object.assign(opt, POZ[k], { poz: k }); save(); }; if (opt.poz === 'trudny') opt.poz = 'semi'; opt.tor = opt.tor ?? opt.ham ?? 0; if (!opt.poz) poziom('latwy'); else if (POZ[opt.poz]) poziom(opt.poz); opt.przy = opt.przy ?? 0;
+const POZ = { latwy: { kontra: 85, assist: 90, esp: 60, ham: 0, tor: 40, dmgm: 65, przy: 12, diff: 0 }, semi: { kontra: 45, assist: 50, esp: 15, ham: 0, tor: 12, dmgm: 85, przy: 4, diff: 1 }, pro: { kontra: 20, assist: 0, esp: 0, ham: 0, tor: 0, dmgm: 100, przy: 0, diff: 2 } };
+const poziom = k => { Object.assign(opt, POZ[k], { poz: k }); save(); }; if (opt.poz === 'trudny') opt.poz = 'semi'; opt.tor = opt.tor ?? opt.ham ?? 0; if (!opt.poz) poziom('latwy'); else if (POZ[opt.poz]) poziom(opt.poz); opt.przy = opt.przy ?? 0; opt.kontra = opt.kontra ?? 45;
 // mapowanie: numer przycisku pada albo kod klawisza dla każdej czynności; st = gałka skrętu (0 lewa, 2 prawa), kr = skręt krzyżakiem, mart = martwa strefa w %
 const PADM = { gas: 7, brake: 6, hand: 0, hand2: 5, cam: 3, reset: 2, pause: 9, red: 4 }, KEYM = { l: 'ArrowLeft', r: 'ArrowRight', gas: 'ArrowUp', brake: 'ArrowDown', hand: 'Space', cam: 'KeyC', reset: 'KeyR', pause: 'KeyP', red: 'KeyE' };
 opt.padm = Object.assign({}, PADM, opt.padm); opt.keym = Object.assign({}, KEYM, opt.keym); opt.st = opt.st ?? 0; opt.kr = opt.kr ?? true; opt.mart = opt.mart ?? 7;
@@ -50,7 +50,7 @@ function readPad() {
 function padRumble(v, ms) { try { const g = readPad(); if (g && g.vibrationActuator) g.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: clamp(v, 0, 1), weakMagnitude: clamp(v * .6, 0, 1) }).catch(() => {}); } catch (e) {} }
 function input(dt) {
   const sens = opt.sens / 100, kb = (key.l || 0) - (key.r || 0), rate = (kb === 0 ? 6 : (Math.sign(kb) !== Math.sign(sx) ? 9 : 3.6)) * (.7 + sens * .65); sx += clamp(kb - sx, -rate * dt, rate * dt);
-  const o = { steer: tch.steer || sx, gas: Math.max(tch.gas, key.g || 0), brake: Math.max(tch.brake, key.b || 0), hand: !!(tch.hand || key.h), assist: opt.assist / 100, esp: opt.esp / 100, odp: opt.dmgm / 100, przy: 1 + opt.przy / 100 };
+  const o = { steer: tch.steer || sx, gas: Math.max(tch.gas, key.g || 0), brake: Math.max(tch.brake, key.b || 0), hand: !!(tch.hand || key.h), kontra: opt.kontra / 100, assist: opt.assist / 100, esp: opt.esp / 100, odp: opt.dmgm / 100, przy: 1 + opt.przy / 100 };
   const gp = readPad();
   if (gp) {
     const bt = i => gp.buttons[i] ? (gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0)) : 0, PM = opt.padm, dp = opt.kr || !$('menu').hidden ? bt(14) - bt(15) : 0, mz = opt.mart / 100;
@@ -81,6 +81,13 @@ function flash(t, s = 2) { $('msg').textContent = t; msgT = s; }
 
 // --- dźwięk (sound.js) ---
 const S = Sound, vols = () => { S.vol.mus = opt.mus; S.vol.sfx = opt.sfx; S.vol.voc = opt.voc; }, bang = S.bang, beep = S.beep; vols();
+// Strzały z wydechu: seria po odjęciu gazu na obrotach, pojedyncze przy zmianie biegu i hamowaniu silnikiem. Dźwięk i płomień razem.
+const Wy = { t: 0, q: [], gaz: 0, bieg: 1 };
+function wydech(dt) { const e = job && job.eng, jazda = mode === 'race' || mode === 'replay' || mode === 'done'; if (!e || !e.rally || !jazda) { Wy.q.length = 0; return; } dt = Math.min(dt, .05); Wy.t += dt; const g = car.gas || 0, n = car.rpm || 0, add = (ile, t0, v) => { let t = Wy.t + t0; for (let k = 0; k < ile && Wy.q.length < 9; k++) { Wy.q.push([t, v * (.6 + Math.random() * .4)]); t += .05 + Math.random() * .1; } };
+  if (g > .5) Wy.gaz = Math.min(1, Wy.gaz + dt * 4); else if (g < .2 && Wy.gaz > .5) { if (n > .45) add(2 + (Math.random() * 4 | 0), .03, .65 + n * .4); Wy.gaz = 0; }
+  if (car.gear !== Wy.bieg) { if (n > .4 && Math.random() < .8) add(car.gear < Wy.bieg ? 1 + (Math.random() * 2 | 0) : 1, .02, .85); Wy.bieg = car.gear; }
+  if (g < .15 && n > .5 && car.speed > 8 && Math.random() < dt * 3.2) add(1 + (Math.random() * 1.6 | 0), 0, .7);
+  Wy.q.sort((a, b) => a[0] - b[0]); while (Wy.q.length && Wy.q[0][0] <= Wy.t) { const v = Wy.q.shift()[1]; S.strzal(v, opt.cam === 2 && mode === 'race'); W.plomien(v); } }
 function audio() { const film = mode === 'film', run = mode === 'race' || mode === 'count' || mode === 'done' || mode === 'replay' || film; S.update({ run, race: run, paused: mode === 'pause', car, gas: mode === 'count' ? inp.gas : car.gas || 0, eng: job && job.eng || { cyl: 4, rev: 1 }, rain: W.cur.r, zone: (P[Math.min(T.N - 1, Math.max(0, Math.round((car.s || 0) / DS)))] || {}).zone, inside: opt.cam === 2 && !film && mode !== 'replay' }); }
 
 // --- pilot ---
@@ -132,7 +139,7 @@ function wyciagarka() { let p = TR.poz.pop(); while (TR.poz.length && Math.hypot
 function cond(p) { const w = Data.WEATHER[job.w], a = w.a, b = w.b || w.a, t = Sim.smooth(.3, .62, p), o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * t; o.w = Math.max(o.w, T.def.wet0 || 0); return o; }
 function scena(j) {
   W.studio(null);
-  filmed = false; W.load(j.stage); W.setTime(j.h); if (j.vis) W.buildCar(Object.assign({}, j.vis, { gravel: loose(), lamps: j.h === 'noc' || j.h === 'swit' || j.h === 'zmierzch' })); car = new Car(j.phys); car.setDamage(j.damage || 0, j.dmg); sweep(); wreck(car.dm); Object.assign(soil, { mud: 0, dust: 0, snow: 0, wet: 0 }); { const t = W.tint(T.def.theme); soil.dustC.setRGB(.36 * t[0], .34 * t[1], .31 * t[2]); soil.mudC.setRGB(.155 * t[0] ** 1.3, .125 * t[1] ** 1.3, .095 * t[2]); }
+  filmed = false; W.load(j.stage); W.setTime(j.h); if (j.vis) W.buildCar(Object.assign({}, j.vis, { lod: 1, gravel: loose(), lamps: j.h === 'noc' || j.h === 'swit' || j.h === 'zmierzch' })); if (W.carM.blacha) W.carM.blacha.przygotuj(); car = new Car(j.phys); car.setDamage(j.damage || 0, j.dmg); sweep(); wreck(car.dm); Object.assign(soil, { mud: 0, dust: 0, snow: 0, wet: 0 }); { const t = W.tint(T.def.theme); soil.dustC.setRGB(.36 * t[0], .34 * t[1], .31 * t[2]); soil.mudC.setRGB(.155 * t[0] ** 1.3, .125 * t[1] ** 1.3, .095 * t[2]); }
 }
 // Punkty kontrolne: rywale mają swoje czasy ustalone przed startem (j.riv: [[nazwisko, czas odcinka]]).
 // Czas w punkcie to czas całości razy udział odcinka liczony z zakrętów, z małym rozrzutem na zawodnika.
@@ -329,7 +336,7 @@ function spray(dt, s, k) {
 }
 function drawCar(dt) {
   // przechył od sił jest narysowany półtora raza mocniej, niż wychodzi z obliczeń
-  const M = W.carM, c = car; { const h = M.blacha && M.blacha.hang; if (h) h.G.rotation.z = h.r + (c.on ? Math.sin(performance.now() * .031) * .02 * Math.min(1, (c.speed || 0) / 16) : 0); } const tk = c.tarka && mode === 'race' ? c.tarka : 0; M.car.position.set(c.x, c.y - .205 + (tk ? (Math.random() - .4) * .035 * (.6 + tk) : 0), c.z); { const w = c.wheel, tw = c.C.tw, gr = c.on ? clamp((w[0].g + w[2].g - w[1].g - w[3].g) / (4 * tw), -.6, .6) : c.roll; M.car.rotation.set(-c.pitch, c.th, gr + (c.roll - gr) * .8 + (tk ? (Math.random() - .5) * .022 : 0), 'YXZ'); } M.car.visible = !(opt.cam === 2 && mode !== 'menu' && mode !== 'film' && mode !== 'replay');
+  const M = W.carM, c = car; if (M.blacha && M.blacha.sk) M.blacha.klatka(performance.now()); { const h = M.blacha && M.blacha.hang; if (h) h.G.rotation.z = h.r + (c.on ? Math.sin(performance.now() * .031) * .02 * Math.min(1, (c.speed || 0) / 16) : 0); } const tk = c.tarka && mode === 'race' ? c.tarka : 0; M.car.position.set(c.x, c.y - .205 + (tk ? (Math.random() - .4) * .035 * (.6 + tk) : 0), c.z); { const w = c.wheel, tw = c.C.tw, gr = c.on ? clamp((w[0].g + w[2].g - w[1].g - w[3].g) / (4 * tw), -.6, .6) : c.roll; M.car.rotation.set(-c.pitch, c.th, gr + (c.roll - gr) * .8 + (tk ? (Math.random() - .5) * .022 : 0), 'YXZ'); } M.car.visible = !(opt.cam === 2 && mode !== 'menu' && mode !== 'film' && mode !== 'replay');
   spinA += ((c.vf || 0) + (c.spin || 0) * 9) * dt / (c.C.rw || .32); const s = Math.sin(c.th), k = Math.cos(c.th);
   const kp = c.on ? clamp((c.wheel[0].g + c.wheel[2].g - c.wheel[1].g - c.wheel[3].g) / (4 * c.C.tw), -.6, .6) : c.roll;
   // koła skręcają wyraźniej, niż wynika z samej fizyki: widać ruch gałki, a w poślizgu kontrę
@@ -386,17 +393,17 @@ function stan(b) { for (let i = 0; i < 7; i++) b[i] = car[PF[i]]; for (let i = 0
 function wstaw(b, c, f) { for (let i = 0; i < 7; i++) car[PF[i]] = b[i] + (c[i] - b[i]) * f; for (let i = 0; i < 4; i++) car.wheel[i].y = b[7 + i] + (c[7 + i] - b[7 + i]) * f; }
 function render(dt) { if (!W.carM) return; if (rozm) rozmiar(); const mid = pvOk && (mode === 'race' || mode === 'done' || mode === 'film'); if (mid) { stan(nv); if (Math.hypot(nv[0] - pv[0], nv[2] - pv[2]) < 1.5) wstaw(pv, nv, clamp(acc / H, 0, 1)); } rysuj(dt); if (mid) wstaw(nv, nv, 0); }
 function rysuj(dt) { if (job) { const w = cond(mode === 'film' || filmed ? 1 : mode === 'menu' ? 0 : clamp((prg() - T.start) / (T.finish - T.start), 0, 1)); W.weather(w, dt); Sim.env.wet = w.w; } drawCar(dt); W.dust(dt); camera(dt); W.follow(car); W.fall(dt, car.vx || 0, car.vz || 0); W.draw(); }
-// Dobór jakości do telefonu: gdy klatki nie trzymają 60 na sekundę, obraz robi się trochę mniejszy, a gdy jest zapas, wraca.
-// Jeśli zmniejszenie nic nie daje (np. tryb oszczędzania baterii trzyma 30 klatek), jakość wraca i zostaje.
-const JAK = [[1, 4], [.87, 4], [.76, 2], [.65, 2], [.55, 0]], Jk = { i: clamp(opt.jak || 0, 0, 4), n: 0, kl: new Float64Array(50), zle: 0, ok: 0, zak: {}, przed: 0, stop: 0 };
+// Dobór jakości do telefonu: gdy klatki nie trzymają 60 na sekundę, gra schodzi po kolei: wygładzanie, rozmiar obrazu, trawa i drzewa w dali, odbicia i cienie.
+// Dopiero gdy nawet najlżejszy obraz nic nie daje (np. tryb oszczędzania baterii trzyma 30 klatek), wraca do średniego i tam zostaje.
+const JAK = [[1, 4, 0], [1, 2, 0], [.9, 2, 1], [.8, 2, 1], [.7, 2, 2], [.6, 0, 2], [.52, 0, 3]], JM = JAK.length - 1, Jk = { i: clamp(opt.jak2 ?? 1, 0, JM), n: 0, kl: new Float64Array(50), zle: 0, ok: 0, zak: {}, sr0: 0, stop: 0 };
 const dprMax = () => Math.min(devicePixelRatio || 1, opt.gfx ? 1.75 : 1.25);
-function jakosc(i) { Jk.i = i; Jk.zle = Jk.ok = Jk.n = 0; dpr = Math.max(.6, dprMax() * JAK[i][0]); W.post.ms = JAK[i][1]; resize(); opt.jak = i; save(); }
+function jakosc(i, bez) { Jk.i = i; Jk.zle = Jk.ok = Jk.n = 0; dpr = Math.max(.6, dprMax() * JAK[i][0]); W.post.ms = JAK[i][1]; W.setLekko(JAK[i][2]); resize(); if (!bez) { opt.jak2 = i; save(); } }
 function plynnosc(raw) { Jk.kl[Jk.n++] = raw; if (Jk.n < 50) return; Jk.n = 0; if (Jk.stop) return; const q = Jk.kl.sort(); let sr = 0; for (let i = 0; i < 45; i++) sr += q[i] / 45; // bez pięciu najgorszych: pojedyncze przycięcie to nie za słaby telefon
- 
-  if (Jk.przed && sr > Jk.przed.sr * .94 && sr > .018) { if (++Jk.przed.n >= 2) { jakosc(Jk.przed.i); Jk.stop = 1; Jk.przed = 0; return; } } else if (Jk.przed && sr <= .018) Jk.przed = 0;
-  if (sr > .0181) { Jk.ok = 0; if (++Jk.zle >= 2 && Jk.i < 4) { Jk.zak[Jk.i] = 1; const p = Jk.przed || { i: Jk.i, sr, n: 0 }; jakosc(Jk.i + 1); Jk.przed = p; } } else { Jk.zle = 0; if (++Jk.ok >= 14 && Jk.i > 0 && !Jk.zak[Jk.i - 1]) jakosc(Jk.i - 1); } }
+  if (sr > .0181) { Jk.ok = 0; if (++Jk.zle < 2) return; if (!Jk.sr0) Jk.sr0 = sr; if (Jk.i < JM) { Jk.zak[Jk.i] = 1; jakosc(Math.min(JM, Jk.i + (sr > .026 ? 2 : 1))); } else if (Jk.sr0 && sr > Jk.sr0 * .94) { jakosc(3); Jk.stop = 1; } else Jk.zle = 0; }
+  else { Jk.zle = Jk.sr0 = 0; if (++Jk.ok >= 14 && Jk.i > 0 && !Jk.zak[Jk.i - 1]) jakosc(Jk.i - 1); } }
+jakosc(Jk.i, 1);
 function loop(t) {
-  if (!window.__stop) requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; const dt = Math.abs(raw - 1 / 60) < .0016 ? 1 / 60 : clamp(raw, .001, .05); tick(dt); hud(); audio(); if (!(api.pusto && mode === 'menu')) render(mode === 'pause' ? 1e-5 : mode === 'replay' ? dt * R.tempo : dt);
+  if (!window.__stop) requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; const dt = Math.abs(raw - 1 / 60) < .0016 ? 1 / 60 : clamp(raw, .001, .05); tick(dt); hud(); audio(); if (mode !== 'pause') wydech(dt); if (!(api.pusto && mode === 'menu')) render(mode === 'pause' ? 1e-5 : mode === 'replay' ? dt * R.tempo : dt);
   if ((mode === 'race' || mode === 'replay') && raw < .1) plynnosc(raw);
 }
 // Telefon potrafi zabrać grze kartę graficzną (mało pamięci, powrót z innej aplikacji). Wtedy pauza, a po oddaniu gra rysuje dalej.
@@ -404,6 +411,6 @@ function loop(t) {
   kan.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'race' || mode === 'count') togglePause(); nap.textContent = 'Przywracam obraz…'; nap.hidden = false; zeg = setTimeout(() => { nap.textContent = 'Telefon wyłączył grafikę gry. Zamknij ją i otwórz ponownie.'; }, 6000); });
   kan.addEventListener('webglcontextrestored', () => { clearTimeout(zeg); W.post.drop(); rozW = 0; rozm = true; nap.hidden = true; }); }
 W.onThunder = () => { setTimeout(() => bang(.9, 90), 500); };
-const api = { wczytajOpt, pusto: false, POZ, poziom, PADM, KEYM, zlap, get lapie() { return !!lap; }, krec: false, jump(s) { setQ(s); lastS = s; ni = Math.max(0, T.notes.findIndex(n => n.s > s)); said = ni - 1; snap = true; count = -2; msgT = 0; $('big').textContent = $('msg').textContent = ''; }, run, resume, restart, powtorka, get rep() { return RP; }, get rywale() { return RV; }, get rr() { return R; }, get job() { return job; }, get maPowt() { return RP.len > 60 && !T.open; }, get teren() { return TR; }, reduktor, get redN() { return PNZ[redB()] || 'przycisk ' + redB(); }, get resN() { return PNZ[opt.padm.reset] || 'przycisk ' + opt.padm.reset; }, quit, showroom, opt, save, store, KEY, fmt, dfmt, resize, tick, hud, render, stepFx(dt) { drawCar(dt); W.dust(dt); }, key, vols, get film() { return F; }, endFilm() { if (mode === 'film') endFilm(); }, get canRot() { return canRot; }, start() { requestAnimationFrame(loop); }, setGfx(q) { opt.gfx = q; save(); W.setQuality(q); Jk.stop = 0; Jk.zak = {}; Jk.przed = 0; jakosc(0); }, get pad() { return padOn ? padName : padName === '!' ? '!' : ''; }, get car() { return car; }, get mode() { return mode; }, get time() { return time; }, get paused() { return mode === 'pause'; } };
+const api = { wczytajOpt, testLoop: t => { const s = window.__stop; window.__stop = 1; loop(t); window.__stop = s; }, pusto: false, POZ, poziom, PADM, KEYM, zlap, get lapie() { return !!lap; }, krec: false, jump(s) { setQ(s); lastS = s; ni = Math.max(0, T.notes.findIndex(n => n.s > s)); said = ni - 1; snap = true; count = -2; msgT = 0; $('big').textContent = $('msg').textContent = ''; }, run, resume, restart, powtorka, get rep() { return RP; }, get rywale() { return RV; }, get rr() { return R; }, get job() { return job; }, get maPowt() { return RP.len > 60 && !T.open; }, get teren() { return TR; }, reduktor, get redN() { return PNZ[redB()] || 'przycisk ' + redB(); }, get resN() { return PNZ[opt.padm.reset] || 'przycisk ' + opt.padm.reset; }, quit, showroom, opt, save, store, KEY, fmt, dfmt, resize, tick, hud, render, stepFx(dt) { drawCar(dt); W.dust(dt); }, key, vols, get film() { return F; }, endFilm() { if (mode === 'film') endFilm(); }, get canRot() { return canRot; }, start() { requestAnimationFrame(loop); }, setGfx(q) { opt.gfx = q; save(); W.setQuality(q); Jk.stop = 0; Jk.zak = {}; Jk.przed = 0; jakosc(0); }, get pad() { return padOn ? padName : padName === '!' ? '!' : ''; }, get car() { return car; }, get mode() { return mode; }, get time() { return time; }, get paused() { return mode === 'pause'; } };
 return api;
 })();

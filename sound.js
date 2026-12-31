@@ -48,10 +48,11 @@ const NAW = {
   chlust: sr => petlaZ(sr, 3, (d, n, R, add) => {
     for (let k = 0; k < 42; k++) { const s = R() * n | 0, L = sr * (.08 + .2 * R()) | 0, a = .15 + .5 * R() * R(); let l = 0, l2 = 0; for (let i = 0; i < L; i++) { const u = i / L, x = R() * 2 - 1; l += (x - l) * .5; l2 += (x - l2) * .06; add(s + i, (l - l2) * a * Math.min(1, u * 9) * (1 - u) ** 1.6); } }
     for (let k = 0; k < 500; k++) { const s = R() * n | 0, a = .5 * R() * R(), w = sr * (.002 + .005 * R()), tw = .25 + .5 * R(); let l = 0; for (let i = 0; i < w * 5; i++) { l += (R() * 2 - 1 - l) * tw; add(s + i, l * a * Math.min(1, i / w * 2) * Math.exp(-i / w)); } } }),
-  // pisk opon: dwa drgające tony z harmonicznymi i odrobiną tarcia
-  pisk: sr => petlaZ(sr, 3, (d, n, R, add) => {
-    for (const [cyk, g, z] of [[2340, 1, 5], [2487, .7, 7], [3510, .25, 11]]) { const p1 = R() * 6.28, p2 = R() * 6.28; for (let i = 0; i < n; i++) { const t = 6.2832 * i / n, f = cyk * t + 2.6 * Math.sin(z * t + p1) + .55 * Math.sin(31 * t + p2) + .3 * Math.sin(83 * t); d[i] += g * (1 + .28 * Math.sin(19 * t + p1) + .18 * Math.sin(47 * t + p2)) * (Math.sin(f) + .55 * Math.sin(2 * f) + .34 * Math.sin(3 * f) + .16 * Math.sin(4 * f)); } }
-    let l = 0; for (let i = 0; i < n; i++) { l += (R() * 2 - 1 - l) * .3; d[i] += l * .5; } }),
+  // pisk opon: guma łapie i puszcza asfalt kilkadziesiąt razy na sekundę, a szum tego szarpania dudni w oponie. Bez czystych tonów, bo te piszczą jak mysz
+  pisk: sr => petlaZ(sr, 3, (d, n, R) => {
+    const x = new Float32Array(n); let f = 0, a = 0, w = 0; for (let i = 0; i < n; i++) { if (--f <= 0) { f = sr / (52 + 46 * R()); a = .35 + .65 * R(); w = f; } const u = 1 - f / w; x[i] = (R() * 2 - 1) * (.28 + a * Math.exp(-u * 3.2) * Math.min(1, u * 14)); }
+    for (let i = 0; i < n; i++) d[i] = x[i] * .1;
+    for (const [fr, q, g] of [[390, 5, .75], [640, 7, 1.15], [930, 7, .85], [1450, 4, .45], [2300, 2.5, .22]]) { const o = 6.2832 * fr / sr, al = Math.sin(o) / 2 / q, a0 = 1 + al, b0 = al / a0, a1 = -2 * Math.cos(o) / a0, a2 = (1 - al) / a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let k = -4000; k < n; k++) { const v = x[(k + n) % n], y = b0 * (v - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = y; if (k >= 0) d[k] += y * g * Math.sqrt(q); } } }),
 };
 function noiseBuf(f) { const n = AC.sampleRate * 2, d = new Float32Array(n); f(d, n); return buf(d); }
 
@@ -65,7 +66,7 @@ function build() {
   const nz = (b, t, f, q) => { const g = gain(0, sfx), fl = filt(t, f, q, g); loop(b, fl); return [fl, g]; };
   const osc = (t, f, fl) => { const g = gain(0, sfx), o = AC.createOscillator(); o.type = t; o.frequency.value = f; o.connect(fl ? filt('lowpass', fl, .7, g) : g); o.start(); return [o, g]; };
   const pn = (n, t, f, q) => { const g = gain(0, sfx), a = [{ playbackRate: { setTargetAtTime() {} } }, g]; setTimeout(() => { a[0] = loop(buf(NAW[n](AC.sampleRate)), filt(t, f, q, g)); }, 500 + 180 * pn.i++); return a; }; pn.i = 0; // liczone po kolei, żeby start gry się nie zaciął
-  B = { blacha: pn('blacha', 'highpass', 260, .5), zgrzyt: pn('zgrzyt', 'highpass', 240, .5), mlask: pn('mlask', 'highpass', 160, .5), chlust: pn('chlust', 'highpass', 300, .5), pisk: pn('pisk', 'lowpass', 3800, .6), pis: 0, out, ui, sfx, mus, voc, wet, eIn, lp, eOut, white, road: nz(stones, 'bandpass', 700, .4), spray: nz(stones, 'highpass', 1500, .4), skid: nz(white, 'bandpass', 1500, 5), slip: nz(white, 'bandpass', 900, .8), wind: nz(white, 'lowpass', 420, .3), rain: nz(white, 'highpass', 2600, .4), hiss: nz(white, 'bandpass', 5200, 2.5), whine: osc('sawtooth', 300, 2600), turbo: osc('sine', 5000) };
+  B = { blacha: pn('blacha', 'highpass', 260, .5), zgrzyt: pn('zgrzyt', 'highpass', 240, .5), mlask: pn('mlask', 'highpass', 160, .5), chlust: pn('chlust', 'highpass', 300, .5), pisk: pn('pisk', 'lowpass', 3000, .6), pis: 0, out, ui, sfx, mus, voc, wet, eIn, lp, eOut, white, road: nz(stones, 'bandpass', 700, .4), spray: nz(stones, 'highpass', 1500, .4), skid: nz(white, 'bandpass', 1500, 5), slip: nz(white, 'bandpass', 900, .8), wind: nz(white, 'lowpass', 420, .3), rain: nz(white, 'highpass', 2600, .4), hiss: nz(white, 'bandpass', 5200, 2.5), whine: osc('sawtooth', 300, 2600), turbo: osc('sine', 5000) };
 }
 async function fetchBuf(n) { const r = await fetch('audio/' + n + '.mp3'); if (!r.ok) throw Error(n); const a = await r.arrayBuffer(); return new Promise((ok, no) => { const p = AC.decodeAudioData(a, ok, no); if (p && p.catch) p.catch(no); }); }
 // iPhone: zwykły element audio przełącza stronę w tryb odtwarzania, więc przełącznik wyciszenia nie zabiera dźwięku
@@ -105,13 +106,13 @@ function update(s) {
   if (!B || AC.state !== 'running') return; const t = AC.currentTime, dt = clamp(t - lastT, .001, .1); lastT = t; const set = (p, v, k = .05) => p.setTargetAtTime(v, t, k), c = s.car, talking = talkEnd > t;
   set(B.sfx.gain, s.run ? vol.sfx / 100 * .8 : 0, .1); set(B.ui.gain, vol.sfx / 100, .03); set(B.voc.gain, vol.voc / 100 * .9); set(B.mus.gain, Math.pow(vol.mus / 100, 1.5) * (s.paused ? .35 : s.race ? (talking ? .62 : 1.15) : 1.5) * (t < B.cicho ? .35 : 1), .12);
   if (!s.run || !E) return; const e = s.eng, v = c.speed || 0, on = c.on ? 1 : 0, gas = s.gas, r0 = 1050 + clamp(c.rpm, 0, 1.1) * 6300 * (e.rev || 1);
-  if (c.gear !== E.gear) { if (c.gear > E.gear && gas > .4) { E.cut = .09; if (e.rally) { burst(.3, 'bandpass', 420, .8, .1); thump(.22, 150, .07); if (Math.random() < .6) pop(); } } E.gear = c.gear; } E.cut = Math.max(0, E.cut - dt);
+  if (c.gear !== E.gear) { if (c.gear > E.gear && gas > .4) { E.cut = .09; if (e.rally) { burst(.3, 'bandpass', 420, .8, .1); thump(.22, 150, .07);  } } E.gear = c.gear; } E.cut = Math.max(0, E.cut - dt);
   E.rpm += (r0 - E.rpm) * Math.min(1, dt * 16); E.load += ((E.cut > 0 ? .05 : gas) - E.load) * Math.min(1, dt * 14); const rpm = E.rpm, ld = E.load;
   for (let i = 0; i < E.L.length; i++) { const l = E.L[i], a = E.L[i - 1], b = E.L[i + 1], x = Math.log(rpm); let w = 1; if (a && rpm < l.r) w = clamp((x - Math.log(a.r)) / (Math.log(l.r) - Math.log(a.r)), 0, 1); if (b && rpm > l.r) w = clamp((Math.log(b.r) - x) / (Math.log(b.r) - Math.log(l.r)), 0, 1); w = Math.sin(w * Math.PI / 2); for (const q of [l.on, l.off]) set(q[0].playbackRate, rpm / l.r, .02); set(l.on[1].gain, w * Math.sqrt(ld) * .36, .025); set(l.off[1].gain, w * Math.sqrt(1 - ld) * .27, .03); }
   const n = clamp(rpm / 7300, 0, 1.1); set(B.lp.frequency, (s.inside ? 1500 : 2600) + ld * (s.inside ? 2600 : 6500) * (.35 + n)); set(B.eOut.gain, .62 + n * .3 + ld * .22);
   // turbo: gwizd, syczenie przy odpuszczeniu, strzały z wydechu
   if (e.turbo) { const want = gas * smooth(.3, .75, n); E.boost += (want - E.boost) * Math.min(1, dt * (want > E.boost ? 2.6 : 6)); set(B.turbo[0].frequency, 3200 + E.boost * 4300); set(B.turbo[1].gain, E.boost * E.boost * .022); set(B.hiss[1].gain, E.boost * .035); if (E.gas > .5 && gas < .25 && E.boost > .45) { const q = E.boost; for (let k = 0; k < 6; k++) setTimeout(() => burst(.2 * q * (1 - k * .13), 'bandpass', 2700 - k * 260, 1.6, .055), k * 36); } }
-  if (e.rally && gas < .15 && n > .42 && Math.random() < dt * 9) pop(); E.gas = gas;
+  E.gas = gas;
   set(B.whine[0].frequency, 120 + v * 31); set(B.whine[1].gain, e.rally ? Math.min(.05, v * .0016) * (.35 + ld * .65) : 0);
   const ks = Sim.KIN[c.surf], hard = ks === 1, snow = ks > 2 && ks < 6, wetS = ks > 5; set(B.road[0].frequency, 380 + v * 22); set(B.road[1].gain, on * Math.min(1, v / 36) * (hard ? .16 : snow ? .34 : wetS ? .3 : ks === 0 ? .32 : .6)); set(B.spray[1].gain, on * Math.min(1, v / 40 + (c.slide || 0) * .7) * (hard ? 0 : wetS ? .14 : snow ? .16 : ks === 0 ? .1 : .3) * (v > 3 ? 1 : 0));
   { // nawierzchnia: szuter dzwoni o blachę i chrzęści pod oponą, błoto mlaska i chlapie, asfalt piszczy
@@ -122,11 +123,12 @@ function update(s) {
     set(B.mlask[0].playbackRate, .62 + kr * .7); set(B.mlask[1].gain, on * bl * (.62 * smooth(.5, 5, v) + .4 * sl2 * smooth(1, 6, v)), .06);
     set(B.chlust[0].playbackRate, .8 + kr * .45); set(B.chlust[1].gain, on * wo * (.62 * smooth(3, 22, v) + .3 * sl2 * smooth(2, 8, v)), .06);
     const bocz = Math.abs(c.ay || 0) / 9.8, pi = hard ? on * smooth(4, 9, v) * clamp(.8 * smooth(.5, .95, bocz) + .9 * smooth(.09, .32, Math.abs(c.beta || 0)) + .8 * smooth(.15, .7, c.spin || 0), 0, 1) * (1 - .8 * smooth(.3, .75, mk)) : 0; B.pis += (pi - B.pis) * Math.min(1, dt * (pi > B.pis ? 11 : 7));
-    set(B.pisk[0].playbackRate, .86 + B.pis * .2 + Math.min(.12, v * .003), .04); set(B.pisk[1].gain, B.pis * .5, .03); }
+    set(B.pisk[0].playbackRate, .84 + B.pis * .16 + Math.min(.1, v * .0025), .04); set(B.pisk[1].gain, B.pis * .62, .03); }
   if (c.tarka && !(t < B.tarT)) { B.tarT = t + clamp(.8 / Math.max(6, v), .022, .1); const m = .7 + c.tarka * .5; burst(m * .8, 'lowpass', 260 + v * 6, 1.4, .05); burst(m * 3.2, 'bandpass', 760 + v * 7, 1.8, .032); thump(m, 175 + v * 1.4, .045); } // środek pasma, bo głośnik telefonu nie gra basu
   const sl = on * clamp((c.slide || 0) + (c.spin || 0) * .3, 0, 1) * (v > 3 || c.spin > .3 ? 1 : 0); set(B.skid[0].frequency, 1150 + v * 14); set(B.skid[1].gain, hard && s.rain < .4 ? sl * .3 : 0); set(B.slip[1].gain, sl * (hard ? .12 : .6)); set(B.wind[1].gain, Math.min(.55, v * v / 2600)); set(B.rain[1].gain, s.rain * .15 * (s.zone === 'tunel' ? .1 : 1)); set(B.wet.gain, s.zone === 'tunel' ? .75 : s.zone === 'miasto' ? .16 : .03, .15);
 }
-function pop() { const v = .35 + Math.random() * .5; burst(v * .7, 'bandpass', 900 + Math.random() * 1200, .7, .07, B.eIn); thump(v * .55, 170 + Math.random() * 90, .09); }
+// strzał z wydechu: ostry trzask 1-4 kHz (słychać go z głośnika telefonu), pod nim krótkie głuche uderzenie
+function strzal(v, wsrodku) { const k = v * (wsrodku ? .6 : 1); burst(k * 1.5, 'bandpass', 1500 + Math.random() * 1500, .7, .045); burst(k * .8, 'highpass', 2800, .5, .018); burst(k * 1.1, 'lowpass', 850, .8, .085); thump(k * .7, 210 + Math.random() * 90, .07); }
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) { AC.suspend().catch(() => {}); if (keep) keep.pause(); } else { AC.resume().catch(() => {}); if (keep) keep.play().catch(() => {}); } });
-return { warsztat, init, unlock, engine, update, play, say, hush, bang, beep, splash, vol, engineLoop, get ready() { return !!AC && AC.state === 'running'; }, get voiceOk() { return !!voice; }, get dbg() { return { AC, B, E, tracks, tune, talkEnd }; } };
+return { warsztat, strzal, init, unlock, engine, update, play, say, hush, bang, beep, splash, vol, engineLoop, get ready() { return !!AC && AC.state === 'running'; }, get voiceOk() { return !!voice; }, get dbg() { return { AC, B, E, tracks, tune, talkEnd }; } };
 })();
