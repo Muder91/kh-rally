@@ -1,7 +1,7 @@
 // Wersja na ekran główny telefonu: gra działa też bez internetu.
 // Każda wersja gry ma własny schowek, a pliki kodu numer wersji w adresie (?v=...), więc stare i nowe pliki nigdy się nie mieszają.
 // WERSJA wpisuje tools/strona.sh. Muzyka, modele i biblioteka 3D są we wspólnym schowku i nie pobierają się od nowa.
-const WERSJA = '2701012059', KODY = 'kh-rally-' + WERSJA, STALE = 'kh-stale-1', TRZY = 'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js', q = u => WERSJA === 'dev' ? u : u + '?v=' + WERSJA;
+const WERSJA = '2701012103', KODY = 'kh-rally-' + WERSJA, STALE = 'kh-stale-1', TRZY = 'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js', q = u => WERSJA === 'dev' ? u : u + '?v=' + WERSJA;
 const KOD = ['fonty.css', 'teren.js', 'proby.js', 'sim.js', 'data.js', 'trasy.js', 'livery.js', 'szkody.js', 'uprosc.js', 'cars3d.js', 'terenowka.js', 'structures.js', 'scene.js', 'sound.js', 'game.js', 'career.js'];
 const DUZE = [TRZY, 'audio/pilot.mp3', 'audio/menu.mp3', 'audio/odcinek.mp3', 'auta/tora-4.bin', 'auta/strix-4.bin', 'auta/baram-4.bin', 'auta/hayate-4.bin'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil((async () => {
