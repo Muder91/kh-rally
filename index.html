@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>KH Rally 2002</title>
 <meta name="claude:search" content="Gra rajdowa 3D: mistrzostwa 14 rajdów od Monte Carlo po Japonię, pojedynczy wyścig, pojedynczy rajd i kariera z licencjami, garażem i tuningiem. Lód, śnieg, błoto, brody, tunele, nocne miasto i zmienna pogoda. Sterowanie padem, dotykiem lub klawiaturą.">
-<link rel="stylesheet" href="fonty.css?v=2701011533">
+<link rel="stylesheet" href="fonty.css?v=2701011957">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="ikony/ikona-192.png"><link rel="apple-touch-icon" href="ikony/ikona-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KH Rally"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#f6f8f7">
 <style>
@@ -176,6 +176,9 @@ input[type=range]{width:100%;accent-color:var(--tx);height:44px;margin:0}input[t
 .ml.nowy{font-weight:700}.ml.nowy b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#d5281f;margin-right:7px;vertical-align:1px}
 #panel .ml.foc,#panel .ev.foc{background:var(--akc);outline:0;border-radius:0}#panel .ml.foc small,#panel .ev.foc small{color:#3d3a1c}
 .lst{padding:8px 12px}#panel .lst h1{font-size:20px;margin:10px 0 2px}.od{font-size:14px;color:var(--mgla);margin-bottom:8px}#panel .lst p{color:var(--tx)}
+.proby{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.prob{width:44px;height:44px;padding:5px;background:none;border-radius:4px}.prob i{display:block;width:100%;height:100%;border-radius:3px;box-shadow:0 0 0 1px var(--kr)}.prob.on{background:var(--tx)}.prob.foc{background:#ffd21f;outline:0}.prob:disabled{opacity:.4}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 12px;margin:6px 0 12px}.stat b{display:block;font-size:20px;line-height:1.15;font-variant-numeric:tabular-nums}.stat small{font-size:13px;color:var(--mgla)}
+.mapa{flex:1;min-height:0;position:relative;border-radius:4px;overflow:hidden;margin-bottom:8px}.mapa .tlo{position:absolute;inset:0;width:100%;height:100%}.pkt{position:absolute;transform:translate(-50%,-50%);background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px;color:#14211d;font-size:14px;font-weight:700;line-height:1.15;border-radius:5px;max-width:25%}.pkt svg{width:36px;height:36px;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;overflow:visible}.pkt span{background:#f6f8f7;border-radius:3px;padding:3px 7px 2px;text-align:center}.pkt small{display:block;font-size:12px;font-weight:500}.pkt.foc{background:#ffd21f;outline:0}.pkt.foc span{background:#ffd21f}.pkt:disabled{opacity:.55}
 .siatka{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;padding:8px 10px}.siatka i{font-style:normal;font-size:12px;font-weight:500;line-height:1;text-align:center;padding:5px 0 3px;border-radius:2px;color:var(--mgla)}.siatka .jest{background:var(--pole);color:var(--tx);font-weight:700}.siatka .byl{opacity:.4}.siatka .teraz{background:var(--tx);color:#fff}
 .ev{display:grid;grid-template-columns:26px 1fr;gap:6px;width:100%;text-align:left;background:none;color:var(--tx);border-top:1px solid var(--kr);padding:8px 10px 6px;font-size:14px;line-height:1.25;font-weight:600}.ev small{display:block;font-size:13px;font-weight:500;color:var(--mgla)}.ev b{font-variant-numeric:tabular-nums}
 .pasek{margin:0 calc(-1*var(--sr) - 10px) 0 calc(-1*var(--sl) - 10px);padding:0 calc(var(--sr) + 14px) var(--sb) calc(var(--sl) + 10px);background:#14211d;color:#dbe4e0;display:flex;align-items:center;gap:18px;min-height:calc(38px + var(--sb));font-size:14px;white-space:nowrap}.pasek button{background:#f6f8f7;color:#14211d;font-weight:700;font-size:14px;border-radius:3px;padding:6px 12px 4px}.pasek b{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}.pasek .zeg{margin-left:auto}#panel .pasek button.foc{background:var(--akc);outline:0}
@@ -208,20 +211,20 @@ input[type=range]{width:100%;accent-color:var(--tx);height:44px;margin:0}input[t
 <button id="tap" hidden><b>KH Rally 2002</b><span>Dotknij, żeby zacząć</span></button>
 </div>
 
-<script>window.WERSJA = '1 stycznia, 15:33'</script>
-<script src="teren.js?v=2701011533"></script>
-<script src="proby.js?v=2701011533"></script>
-<script src="sim.js?v=2701011533"></script>
-<script src="data.js?v=2701011533"></script>
-<script src="trasy.js?v=2701011533"></script>
+<script>window.WERSJA = '1 stycznia, 19:57'</script>
+<script src="teren.js?v=2701011957"></script>
+<script src="proby.js?v=2701011957"></script>
+<script src="sim.js?v=2701011957"></script>
+<script src="data.js?v=2701011957"></script>
+<script src="trasy.js?v=2701011957"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-<script src="livery.js?v=2701011533"></script>
-<script src="szkody.js?v=2701011533"></script><script src="uprosc.js?v=2701011533"></script>
-<script src="cars3d.js?v=2701011533"></script><script src="terenowka.js?v=2701011533"></script>
-<script src="structures.js?v=2701011533"></script>
-<script src="scene.js?v=2701011533"></script>
-<script src="sound.js?v=2701011533"></script>
-<script src="game.js?v=2701011533"></script>
-<script src="career.js?v=2701011533"></script>
+<script src="livery.js?v=2701011957"></script>
+<script src="szkody.js?v=2701011957"></script><script src="uprosc.js?v=2701011957"></script>
+<script src="cars3d.js?v=2701011957"></script><script src="terenowka.js?v=2701011957"></script>
+<script src="structures.js?v=2701011957"></script>
+<script src="scene.js?v=2701011957"></script>
+<script src="sound.js?v=2701011957"></script>
+<script src="game.js?v=2701011957"></script>
+<script src="career.js?v=2701011957"></script>
 <script>if ('serviceWorker' in navigator && !window.claude && isSecureContext) { const mial = !!navigator.serviceWorker.controller; let raz = 0; navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (mial && !raz++) fetch('./?n=' + Date.now(), { cache: 'no-store' }).then(r => r.ok && r.text()).then(t => { if (t && !t.includes(`WERSJA = '${window.WERSJA}'`) && window.__career && __career.ekran === 'home' && Game.mode === 'menu') location.reload(); }).catch(() => {}); }); }</script>
 </body></html>
