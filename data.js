@@ -343,8 +343,8 @@ const KONTRAKTY = {
 };
 const SPONSORS = [ // nazwa, poziom, stawka za rajd, premia, warunek, liczba rajdów
   ['Warzywniak Grażyna', 0, 150, 250, 'finish', 3], ['Mechanika u Rycha', 0, 100, 500, 'top5', 4], ['Zajazd pod Kogutem', 0, 200, 300, 'clean', 3],
-  ['Piekarnia U Zenka', 1, 900, 1200, 'top5', 4], ['Auto-Szrot Kowal', 1, 700, 2200, 'top3', 4], ['Oleje Bizon', 1, 1300, 1000, 'finish', 3], ['Radio Podlasie FM', 1, 800, 1800, 'clean', 5],
-  ['Tartak Jodła', 2, 5200, 6000, 'top5', 4], ['Opony Wilk', 2, 4000, 11000, 'top3', 4], ['Browar Zero', 2, 6000, 5000, 'finish', 3], ['Sieć Volt24', 2, 4500, 9000, 'clean', 5],
+  ['Piekarnia U Zenka', 1, 900, 1200, 'top5', 4], ['Auto-Szrot Kowal', 1, 700, 2200, 'top3', 4], ['Stacja Paliw Zakręt', 1, 1300, 1000, 'finish', 3], ['Radio Podlasie FM', 1, 800, 1800, 'clean', 5],
+  ['Betoniarnia Krokus', 2, 5200, 6000, 'top5', 4], ['Hurtownia Śruba', 2, 4000, 11000, 'top3', 4], ['Lody Pingwin', 2, 6000, 5000, 'finish', 3], ['Sieć Volt24', 2, 4500, 9000, 'clean', 5],
   // globalni: znaki w livery.js
   ['KERBAX', 3, 16000, 42000, 'top3', 4], ['RIVETREAD', 3, 21000, 24000, 'top5', 4], ['VELTRIX', 3, 18000, 34000, 'clean', 5], ['COPPERHOLT', 3, 25000, 18000, 'finish', 3], ['NORDSPARK', 3, 20000, 27000, 'top5', 4],
   ['FLARON', 4, 70000, 170000, 'top3', 5], ['VISTRAIL', 4, 90000, 90000, 'top5', 5], ['ARBORYX', 4, 80000, 130000, 'clean', 6], ['IGNIVOLT', 4, 75000, 150000, 'top3', 4], ['FROSTVALE', 4, 110000, 70000, 'finish', 4]
