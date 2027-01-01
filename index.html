@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>KH Rally 2002</title>
 <meta name="claude:search" content="Gra rajdowa 3D: mistrzostwa 14 rajdów od Monte Carlo po Japonię, pojedynczy wyścig, pojedynczy rajd i kariera z licencjami, garażem i tuningiem. Lód, śnieg, błoto, brody, tunele, nocne miasto i zmienna pogoda. Sterowanie padem, dotykiem lub klawiaturą.">
-<link rel="stylesheet" href="fonty.css?v=2612310832">
+<link rel="stylesheet" href="fonty.css?v=2701011400">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="ikony/ikona-192.png"><link rel="apple-touch-icon" href="ikony/ikona-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KH Rally"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#f6f8f7">
 <style>
@@ -48,6 +48,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #cp b{font-size:25px;line-height:1.1;font-weight:800}#cp.zle b{color:#ff8272}#cp.dobrze b{color:#6ff0a8}
 #cpn{display:none}#cpo{grid-column:1/-1;white-space:nowrap;font-weight:500}
 @keyframes cp{from{opacity:0}}
+#cele{font-size:14px;line-height:1.25;font-weight:600;margin:6px 0 0 -9px;padding:6px 11px;border-radius:8px;background:rgba(10,20,17,.46);text-shadow:none;width:max-content;max-width:230px;display:grid;grid-template-columns:16px auto;gap:4px 7px}#cele i{font-style:normal}#cele i,#cele .ok{color:#6ff0a8}#cele i.nie{color:#fff9}#cele b{font-weight:700;color:var(--akc);white-space:nowrap}
 #note{position:absolute;left:50%;top:var(--g);transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(10,20,17,.46);border-radius:8px;padding:5px 12px 1px;text-shadow:none}#note:not(:has(div:not([hidden]))){display:none}
 #note div{display:flex;flex-direction:column;align-items:center;white-space:nowrap;min-width:44px}
 #note svg{width:38px;height:38px;flex:none;color:var(--akc)}#note b{font-size:14px;line-height:1.3;font-weight:700}
@@ -96,6 +97,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
     <div id="time"><span class="num" id="clock">0:00.0</span><span id="lap" class="num" hidden></span><span id="delta" class="num"></span></div>
     <div id="prog"><i></i></div>
     <div id="cp" hidden><b id="cpd" class="num"></b><div><span id="cpm"></span><span id="cpn"></span></div><span id="cpo"></span></div>
+    <div id="cele" hidden></div>
   </div>
   <div id="note"><div id="n1"></div><div id="n2"></div></div>
   <div id="tools"><button id="bcam" aria-label="Zmień kamerę"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 11l7-4v10l-7-4"/></svg></button><button id="breset" aria-label="Wróć na drogę, plus 5 sekund"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg><span>Na drogę</span></button><button id="bpause" aria-label="Pauza"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></svg></button></div>
@@ -157,6 +159,29 @@ input[type=range]{width:100%;accent-color:var(--tx);height:44px;margin:0}input[t
 .pola{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.pola label{font-size:14px;color:var(--mgla)}
 .tagi{display:flex;flex-wrap:wrap;gap:2px 16px;margin:6px 0;font-weight:600;font-size:15px}
 .lakier{display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-5px;margin-right:9px;box-shadow:0 0 0 1px #14211d55}
+/* kariera: ekran komputera z pocztą i kalendarzem */
+#menu.biuro{background:#2c5f63}#menu.biuro #trasa{display:none}
+#menu.biuro #panel{width:100%;max-width:none;overflow:hidden;display:flex;flex-direction:column;padding:calc(var(--st) + 8px) calc(var(--sr) + 10px) 0 calc(var(--sl) + 10px)}
+.pc{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:auto minmax(0,1.75fr) minmax(0,1fr);gap:10px;padding-bottom:8px}
+.ikony{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,minmax(0,78px));gap:2px 4px;align-content:start}
+.ik{background:none;color:#fff;width:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;border-radius:4px;padding:4px 2px}
+.ik svg{width:34px;height:34px;fill:#f6f8f7;stroke:#14211d;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.ik:disabled{opacity:.45}
+#panel .ik.foc{background:#ffd21f;color:#14211d;outline:0}
+.okno{background:var(--tlo);border:2px solid #14211d;border-radius:6px 6px 2px 2px;display:flex;flex-direction:column;min-height:0;box-shadow:3px 3px 0 #0e2b2d66}
+#panel .okno h2{margin:0;background:#14211d;color:#fff;font-size:14px;padding:6px 10px 4px}
+.tr{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 0 6px;scrollbar-width:none}.tr::-webkit-scrollbar{display:none}
+.cel0{padding:8px 12px 6px;font-size:14px;line-height:1.3;font-weight:500;color:var(--mgla);background:var(--pole)}
+.ml{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;width:100%;text-align:left;background:none;color:var(--tx);border-bottom:1px solid var(--kr);padding:8px 12px 6px;font-size:15px;line-height:1.25;font-weight:500}
+.ml b{font-weight:500;font-size:13px;color:var(--mgla);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ml span{grid-row:2;grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ml small{font-size:13px;color:var(--mgla)}
+.ml.nowy{font-weight:700}.ml.nowy b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#d5281f;margin-right:7px;vertical-align:1px}
+#panel .ml.foc,#panel .ev.foc{background:var(--akc);outline:0;border-radius:0}#panel .ml.foc small,#panel .ev.foc small{color:#3d3a1c}
+.lst{padding:8px 12px}#panel .lst h1{font-size:20px;margin:10px 0 2px}.od{font-size:14px;color:var(--mgla);margin-bottom:8px}#panel .lst p{color:var(--tx)}
+.siatka{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;padding:8px 10px}.siatka i{font-style:normal;font-size:12px;font-weight:500;line-height:1;text-align:center;padding:5px 0 3px;border-radius:2px;color:var(--mgla)}.siatka .jest{background:var(--pole);color:var(--tx);font-weight:700}.siatka .byl{opacity:.4}.siatka .teraz{background:var(--tx);color:#fff}
+.ev{display:grid;grid-template-columns:26px 1fr;gap:6px;width:100%;text-align:left;background:none;color:var(--tx);border-top:1px solid var(--kr);padding:8px 10px 6px;font-size:14px;line-height:1.25;font-weight:600}.ev small{display:block;font-size:13px;font-weight:500;color:var(--mgla)}.ev b{font-variant-numeric:tabular-nums}
+.pasek{margin:0 calc(-1*var(--sr) - 10px) 0 calc(-1*var(--sl) - 10px);padding:0 calc(var(--sr) + 14px) var(--sb) calc(var(--sl) + 10px);background:#14211d;color:#dbe4e0;display:flex;align-items:center;gap:18px;min-height:calc(38px + var(--sb));font-size:14px;white-space:nowrap}.pasek button{background:#f6f8f7;color:#14211d;font-weight:700;font-size:14px;border-radius:3px;padding:6px 12px 4px}.pasek b{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}.pasek .zeg{margin-left:auto}#panel .pasek button.foc{background:var(--akc);outline:0}
+.cel{padding:6px 0 4px 24px;position:relative;font-weight:600}.cel::before{content:"○";position:absolute;left:2px;color:var(--mgla)}.cel.ok::before{content:"✓";color:#14804a}.cel.nie::before{content:"✗";color:#b3261e}
+@container (max-width:560px){#menu.biuro #panel{top:0;padding-top:calc(var(--st) + 8px)}.pc{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1.5fr) minmax(0,1fr)}.ikony{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(4,1fr)}.ik{width:auto}.pasek{gap:12px}.pasek span:nth-of-type(1){display:none}}
+@container (min-height:560px){.ik{width:96px;font-size:14px}.ik svg{width:42px;height:42px}.ikony{grid-template-rows:repeat(6,minmax(0,92px))}}
 /* ekran główny: same nazwy, bez pudełek */
 #panel.mini{width:calc(var(--sl) + 58%);padding-top:var(--st);display:flex;flex-direction:column;justify-content:safe center}
 #panel.mini h1{font-size:clamp(30px,9cqh,52px);line-height:1;font-weight:800;margin:10px 0 12px}
@@ -183,19 +208,20 @@ input[type=range]{width:100%;accent-color:var(--tx);height:44px;margin:0}input[t
 <button id="tap" hidden><b>KH Rally 2002</b><span>Dotknij, żeby zacząć</span></button>
 </div>
 
-<script>window.WERSJA = '31 grudnia, 08:32'</script>
-<script src="teren.js?v=2612310832"></script>
-<script src="sim.js?v=2612310832"></script>
-<script src="data.js?v=2612310832"></script>
-<script src="trasy.js?v=2612310832"></script>
+<script>window.WERSJA = '1 stycznia, 14:00'</script>
+<script src="teren.js?v=2701011400"></script>
+<script src="proby.js?v=2701011400"></script>
+<script src="sim.js?v=2701011400"></script>
+<script src="data.js?v=2701011400"></script>
+<script src="trasy.js?v=2701011400"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-<script src="livery.js?v=2612310832"></script>
-<script src="szkody.js?v=2612310832"></script><script src="uprosc.js?v=2612310832"></script>
-<script src="cars3d.js?v=2612310832"></script><script src="terenowka.js?v=2612310832"></script>
-<script src="structures.js?v=2612310832"></script>
-<script src="scene.js?v=2612310832"></script>
-<script src="sound.js?v=2612310832"></script>
-<script src="game.js?v=2612310832"></script>
-<script src="career.js?v=2612310832"></script>
+<script src="livery.js?v=2701011400"></script>
+<script src="szkody.js?v=2701011400"></script><script src="uprosc.js?v=2701011400"></script>
+<script src="cars3d.js?v=2701011400"></script><script src="terenowka.js?v=2701011400"></script>
+<script src="structures.js?v=2701011400"></script>
+<script src="scene.js?v=2701011400"></script>
+<script src="sound.js?v=2701011400"></script>
+<script src="game.js?v=2701011400"></script>
+<script src="career.js?v=2701011400"></script>
 <script>if ('serviceWorker' in navigator && !window.claude && isSecureContext) { const mial = !!navigator.serviceWorker.controller; let raz = 0; navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (mial && !raz++) fetch('./?n=' + Date.now(), { cache: 'no-store' }).then(r => r.ok && r.text()).then(t => { if (t && !t.includes(`WERSJA = '${window.WERSJA}'`) && window.__career && __career.ekran === 'home' && Game.mode === 'menu') location.reload(); }).catch(() => {}); }); }</script>
 </body></html>
