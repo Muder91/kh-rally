@@ -776,6 +776,8 @@ function shadowBlob(W, L) {
   const blob = new V.Mesh(new V.PlaneGeometry(W + .42, L + .4).rotateX(-Math.PI / 2), new V.MeshBasicMaterial({ map: new V.CanvasTexture(sc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); blob.renderOrder = 2; return blob;
 }
 // części własne konkretnych aut (geometria, nie naklejki)
+// podnoszona obudowa reflektora: otwarta puszka w kolorze auta z czarnym wnętrzem, żeby odbłyśnik było widać
+const puszka = (box, body, pcol, M, x, y, z, w, h, d, rx) => { const g = new V.Group(), gl = .056, t = .009; g.position.set(x, y, z); g.rotation.x = rx; body.add(g); box(w, h, d - gl, 0, 0, -gl / 2, pcol, g, .012); box(w - t, h - t, .004, 0, 0, d / 2 - gl + .003, M('#0f1113', .6), g, .001); for (const e of [-1, 1]) { box(t, h, gl + .01, e * (w - t) / 2, 0, d / 2 - gl / 2 - .005, pcol, g, .003); box(w, t, gl + .01, 0, e * (h - t) / 2, d / 2 - gl / 2 - .005, pcol, g, .003); } return g; };
 const EX = {
   golfer({ box, body, blk }) { box(.125, .046, .016, 0, .435, -1.994, M('#a9afb2', .35), body, .012); box(.08, .026, .01, -.014, .435, -2.004, blk, body, .006); },
   cleo({ box, body, blk }) { for (let i = -7; i < 7; i++) { const x = (i + .5) * .055, k = box(.058, .03, .02, x, .09, -1.9 + x * x * .22, blk, body, .003); k.rotation.y = -Math.atan(x * .44); } },
@@ -795,8 +797,8 @@ const EX = {
     { const g = new V.BoxGeometry(1.16, .03, .24, 16, 1, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / .58; p.setY(i, p.getY(i) - x * x * .05 - (p.getZ(i) / .12) ** 2 * .008); p.setZ(i, p.getZ(i) + x * x * .1); } g.computeVertexNormals(); const k = mesh(g, pcol, wing); k.position.set(0, .85, -.78); k.rotation.x = -.14; for (const e of [-1, 1]) { const b = box(.03, .13, .2, e * .5, .785, -.74, pcol, wing, .006); b.rotation.z = e * .35; } }
     // żaluzje nad silnikiem
     for (let i = 0; i < 7; i++) { const z = -.8 - i * .115, y = top(0, z), w = 1.0 - i * .025, k = box(w, .01, .085, 0, y + .012, z, mat, body, .003); k.rotation.x = Math.atan2(top(0, z - .1) - top(0, z + .1), .2) - .12; }
-    // lampy: w cywilu schowane, w rajdówce podniesione i z listwą halogenów
-    for (const e of [-1, 1]) { const x = e * .6, z = 1.5, y = top(.6, z); if (rally) { const k = box(.25, .17, .2, x, y + .06, z - .02, pcol, body, .02); k.rotation.x = .06; lampa(x, y + .068, z + .088, .078, .05); } else { const k = box(.24, .008, .23, x - e * .03, y - .001, z, pcol, body, .003); k.rotation.x = Math.atan2(top(.6, z - .12) - top(.6, z + .12), .24); } }
+    // lampy zawsze podniesione, w rajdówce dodatkowo listwa halogenów
+    for (const e of [-1, 1]) { const x = e * .6, z = 1.5, y = top(.6, z); puszka(box, body, pcol, M, x, y + .052, z - .02, .215, .185, .2, .06); lampa(x, y + .05, z + .077, .08, .05).children[3].scale.setScalar(.65); }
     if (rally) { for (const x of [-.33, -.11, .11, .33]) lampa(x, top(x, 1.72) + .085, 1.76, .088, .09); box(.92, .02, .03, 0, top(0, 1.72) + .0, 1.72, mat, body, .004); }
     for (const e of [-1, 1]) lampa(e * .56, -.02, 1.865 - .05, .062, .05);
   },
@@ -814,7 +816,7 @@ const EX = {
   lancasp({ s, foil, pcol, top, hw }) { foil(hw * 1.34, .25, .03, 0, top(0, s.rt + .04) + .012, s.rt - .09, -.1, pcol); },
   // dzielona tylna szyba: belka między górną i dolną taflą
   sora8({ foil, pcol, blk, top, body, mesh }) { const n = 14, P = [], I = []; for (let i = 0; i <= n; i++) { const x = lerp(-.63, .63, i / n), q = (x / .63) ** 2, z = -1.875 + q * .13, y = top(x, -1.86 + q * .13) + .004; for (const [a, b] of [[.05, .0], [.02, .016], [-.03, .018], [-.055, .004], [-.045, -.02], [.04, -.02]]) P.push(x, y + b * (1 - q * .5) - (a < 0 ? .008 : 0), z + a); } for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) { const a = i * 6 + k, b = i * 6 + (k + 1) % 6; I.push(a, b, a + 6, b, b + 6, a + 6); } const g = new V.BufferGeometry(); g.setAttribute('position', new V.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const m = pcol.clone(); m.side = V.DoubleSide; mesh(g, m, body); },
-  celesta({ box, body, pcol, M, rally, lampa, top }) { for (const e of [-1, 1]) { const x = e * .53, z = 1.72, y = top(.53, z), a = Math.atan2(top(.53, z - .12) - top(.53, z + .12), .24); if (rally) { const k = box(.3, .15, .2, x, y + .045, z - .03, pcol, body, .018); k.rotation.x = .05; const r = box(.27, .115, .012, x, y + .05, z + .072, M('#121416', .5), body, .006); r.rotation.x = .05; for (const q of [-.062, .066]) lampa(x + q, y + .052, z + .082, .05, .05); } else { const k = box(.3, .007, .2, x, y - .002, z, pcol, body, .003); k.rotation.x = a; } } },
+  celesta({ box, body, pcol, M, lampa, top }) { for (const e of [-1, 1]) { const x = e * .53, z = 1.72, y = top(.53, z); { puszka(box, body, pcol, M, x, y + .045, z - .03, .29, .15, .2, .05); for (const q of [-.066, .066]) lampa(x + q, y + .044, z + .067, .056, .05).children[3].scale.setScalar(.65); } } },
   deltona({ box, body, M, hw, lampa }) { const mat = M('#101112', .8), amb = M('#e07a16', .3); for (const e of [-1, 1]) { box(.14, .05, .03, e * .56, .165, 1.922, amb, body, .006).rotation.y = e * .09; box(.11, .05, .03, e * .56, -.01, 1.915, M('#d8dfe2', .25), body, .008); } for (const e of [-1, 1]) { const k = box(.06, .05, .2, e * .34, .575, 1.3, mat, body, .006); k.rotation.x = .08; } }
 };
 const klosze = U => {
