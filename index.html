@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>KH Rally 2002</title>
 <meta name="claude:search" content="Gra rajdowa 3D: mistrzostwa 14 rajdów od Monte Carlo po Japonię, pojedynczy wyścig, pojedynczy rajd i kariera z licencjami, garażem i tuningiem. Lód, śnieg, błoto, brody, tunele, nocne miasto i zmienna pogoda. Sterowanie padem, dotykiem lub klawiaturą.">
-<link rel="stylesheet" href="fonty.css?v=2701020434">
+<link rel="stylesheet" href="fonty.css?v=2701020443">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="ikony/ikona-192.png"><link rel="apple-touch-icon" href="ikony/ikona-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KH Rally"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#f6f8f7">
 <style>
@@ -190,6 +190,9 @@ input[type=range]{width:100%;accent-color:var(--tx);height:44px;margin:0}input[t
 .dwa{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:0 26px;align-items:start}.dwa td{font-size:14px;padding-right:6px}.gora{color:#14804a;font-size:12px;font-weight:700}.dol{color:#b3261e;font-size:12px;font-weight:700}
 .www{display:flex;align-items:baseline;gap:12px;background:#b3241d;color:#fff;margin:8px 0;padding:10px 14px 7px;border-radius:4px}.www span{font-size:22px;font-weight:800;letter-spacing:-.02em}.www small{font-size:13px;font-weight:500}
 .sns{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y}.sn{flex:none;max-width:230px;text-align:left;background:var(--pole);color:var(--tx);border-radius:4px;padding:8px 10px 6px;font-size:14px;line-height:1.25;font-weight:600}.sn b{display:block;font-size:12px;font-weight:600;color:var(--mgla)}#panel .sn.foc{background:var(--akc);outline:0}
+.polka{display:flex;flex-wrap:wrap;gap:0;background:linear-gradient(#e9dcc6,#dccbad);border:1px solid #8a6a43;border-bottom:9px solid #7a5631;border-radius:3px 3px 0 0;padding:10px 6px 0;margin-bottom:14px}
+.tro{position:relative;width:84px;background:none;color:#14211d;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:4px 2px 6px;border-radius:4px}.tro svg{width:48px;height:63px;overflow:visible}.tro.duzy{width:100px}.tro.duzy svg{width:66px;height:87px}.tro span{font-size:12px;font-weight:600;line-height:1.15;text-align:center;min-height:28px}.tro i{position:absolute;top:2px;right:8px;font-style:normal;font-size:13px;font-weight:800;background:#14211d;color:#fff;border-radius:3px;padding:2px 5px 0}.tro.on{background:#fff9}#panel .tro.foc{background:#ffd21f;outline:0}
+.trh{float:right;width:62px;margin:6px 0 0 14px}.trh svg{width:62px;height:81px}#panel .opis{max-width:none;position:sticky;top:calc(var(--st) + 44px);z-index:1;background:var(--tlo);padding:6px 0;margin:0 0 4px;color:var(--tx)}
 .rundy{display:flex;flex-wrap:wrap;gap:4px}.rundy .b{min-width:44px;padding:9px 6px 6px;text-align:center}.rundy .b:disabled{opacity:.4}
 .cel{padding:6px 0 4px 24px;position:relative;font-weight:600}.cel::before{content:"○";position:absolute;left:2px;color:var(--mgla)}.cel.ok::before{content:"✓";color:#14804a}.cel.nie::before{content:"✗";color:#b3261e}
 @container (max-width:560px){#menu.biuro #panel{top:0;padding-top:calc(var(--st) + 8px)}.pc{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1.5fr) minmax(0,1fr)}.ikony{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(4,1fr)}.ik{width:auto}.pasek{gap:12px}.pasek span:nth-of-type(1){display:none}}
@@ -220,20 +223,20 @@ input[type=range]{width:100%;accent-color:var(--tx);height:44px;margin:0}input[t
 <button id="tap" hidden><b>KH Rally 2002</b><span>Dotknij, żeby zacząć</span></button>
 </div>
 
-<script>window.WERSJA = '2 stycznia, 04:34'</script>
-<script src="teren.js?v=2701020434"></script>
-<script src="proby.js?v=2701020434"></script>
-<script src="sim.js?v=2701020434"></script>
-<script src="data.js?v=2701020434"></script>
-<script src="trasy.js?v=2701020434"></script>
+<script>window.WERSJA = '2 stycznia, 04:43'</script>
+<script src="teren.js?v=2701020443"></script>
+<script src="proby.js?v=2701020443"></script>
+<script src="sim.js?v=2701020443"></script>
+<script src="data.js?v=2701020443"></script>
+<script src="trasy.js?v=2701020443"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-<script src="livery.js?v=2701020434"></script>
-<script src="szkody.js?v=2701020434"></script><script src="uprosc.js?v=2701020434"></script>
-<script src="cars3d.js?v=2701020434"></script><script src="terenowka.js?v=2701020434"></script>
-<script src="structures.js?v=2701020434"></script>
-<script src="scene.js?v=2701020434"></script>
-<script src="sound.js?v=2701020434"></script>
-<script src="game.js?v=2701020434"></script>
-<script src="career.js?v=2701020434"></script>
+<script src="livery.js?v=2701020443"></script>
+<script src="szkody.js?v=2701020443"></script><script src="uprosc.js?v=2701020443"></script>
+<script src="cars3d.js?v=2701020443"></script><script src="terenowka.js?v=2701020443"></script>
+<script src="structures.js?v=2701020443"></script>
+<script src="scene.js?v=2701020443"></script>
+<script src="sound.js?v=2701020443"></script>
+<script src="game.js?v=2701020443"></script>
+<script src="career.js?v=2701020443"></script>
 <script>if ('serviceWorker' in navigator && !window.claude && isSecureContext) { const mial = !!navigator.serviceWorker.controller; let raz = 0; navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (mial && !raz++) fetch('./?n=' + Date.now(), { cache: 'no-store' }).then(r => r.ok && r.text()).then(t => { if (t && !t.includes(`WERSJA = '${window.WERSJA}'`) && window.__career && __career.ekran === 'home' && Game.mode === 'menu') location.reload(); }).catch(() => {}); }); }</script>
 </body></html>

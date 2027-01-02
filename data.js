@@ -288,13 +288,13 @@ const TIMES = { dzien: 'dzień', zlota: 'późne popołudnie', zmierzch: 'zmierz
 
 // ev: [nazwa, odcinki, opis, premia dla grata]
 const LEVELS = [
-  { name: 'Wyścigi Gratów', km: 0, ref: 'polan', parts: 0, fee: 0, prize: [5000, 2500, 1000], czysty: 500, rekord: 500, pts: [10, 8, 5, 3, 1], rep: [4, 3, 3, 2, 2, 1, 1, 1], title: 0, trep: 6,
+  { name: 'Wyścigi Gratów', km: 0, ref: 'polan', parts: 0, fee: 0, prize: [5000, 2500, 1000], czysty: 500, rekord: 500, pts: [10, 8, 5, 3, 1], rep: [4, 3, 3, 2, 2, 1, 1, 1], title: 3000, trep: 6,
     ev: [
       ['Tor Kielce', [['to1', 'slonce', 'dzien']], 'Szeroki stary asfalt i kilkanaście zakrętów, w tym ciasne nawroty. Kto wyjedzie za szeroko, ląduje w żwirze.'],
       ['Tor Zambrów', [['to2', 'chmury', 'dzien']], 'Start na asfalcie, potem kręty szuter z wodą i hopką, a na koniec znowu asfalt.'],
       ['Tor Poznań', [['to3', 'slonce', 'zlota']], 'Najszerszy tor z dobrym asfaltem: szybkie łuki, esy, nawroty i szykana z opon.'],
       ['Rajd Złomów', [['to4', 'chmury', 'dzien']], 'Finał sezonu: las, pole i błoto. Trasę wyznacza tylko biało-czerwona taśma.']] },
-  { name: 'Amatorskie Mistrzostwa Polski', km: 0, ref: 'fokal', parts: 1, fee: 0, prize: [10000, 8000, 6000, 4000, 2500, 2000, 1500, 800, 800, 800], pts: [10, 8, 6, 5, 4, 3, 2, 1, 1, 1], rep: [9, 7, 6, 5, 4, 3, 2, 1, 1, 1], title: 0, trep: 10,
+  { name: 'Amatorskie Mistrzostwa Polski', km: 0, ref: 'fokal', parts: 1, fee: 0, prize: [10000, 8000, 6000, 4000, 2500, 2000, 1500, 800, 800, 800], pts: [10, 8, 6, 5, 4, 3, 2, 1, 1, 1], rep: [9, 7, 6, 5, 4, 3, 2, 1, 1, 1], title: 15000, trep: 10,
     ev: [
       ['Rajd Kaszub', [['ka1', 'slonce', 'dzien'], ['ka2', 'chmury', 'dzien']], 'Leśne szutry nad jeziorem, potem kamienie i pierwszy nawrót.'],
       ['Rajd Podlaski', [['pd1', 'slonce', 'dzien'], ['pd2', 'mgla', 'swit']], 'Szybkie pola i piach, a rano po deszczu błotniste koleiny w Wilczym Borze.'],
